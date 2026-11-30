@@ -15,8 +15,10 @@ import (
 )
 
 type feedDocument struct {
-	Channel feedChannel `xml:"channel"`
-	Entry   []feedEntry `xml:"entry"`
+	Channel  feedChannel `xml:"channel"`
+	Title    string      `xml:"title"`
+	Subtitle string      `xml:"subtitle"`
+	Entry    []feedEntry `xml:"entry"`
 }
 type feedChannel struct {
 	Title       string `xml:"title"`
@@ -85,7 +87,7 @@ func (s *Store) fetch(ctx context.Context, feedURL, customUA string) ([]byte, er
 }
 
 func parseDate(value string) *time.Time {
-	for _, layout := range []string{time.RFC1123Z, time.RFC1123, time.RFC3339, time.RFC822, "Mon, 2 Jan 2006 15:04:05 -0700"} {
+	for _, layout := range []string{time.RFC1123Z, time.RFC1123, time.RFC3339, time.RFC822, "2 Jan 06 15:04 MST", "Mon, 2 Jan 2006 15:04:05 -0700"} {
 		if t, err := time.Parse(layout, strings.TrimSpace(value)); err == nil {
 			return &t
 		}
@@ -154,6 +156,9 @@ func parseFeed(data []byte) (Podcast, []Episode, error) {
 	if description == "" {
 		description = ch.Summary
 	}
+	if description == "" {
+		description = doc.Subtitle
+	}
 	artwork := ch.Image.Href
 	for _, link := range ch.Links {
 		if artwork == "" && link.Rel == "image" {
@@ -167,7 +172,11 @@ func parseFeed(data []byte) (Podcast, []Episode, error) {
 			break
 		}
 	}
-	p := Podcast{Title: strings.TrimSpace(ch.Title), Description: htmlToText(description), SiteURL: siteURL, ArtworkURL: artwork}
+	title := strings.TrimSpace(ch.Title)
+	if title == "" {
+		title = strings.TrimSpace(doc.Title)
+	}
+	p := Podcast{Title: title, Description: htmlToText(description), SiteURL: siteURL, ArtworkURL: artwork}
 	if p.Title == "" {
 		p.Title = "Untitled podcast"
 	}

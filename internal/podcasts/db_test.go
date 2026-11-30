@@ -75,3 +75,43 @@ func TestListEpisodesAcceptsTextAndMissingDates(t *testing.T) {
 		t.Fatalf("unexpected dates: %#v", episodes)
 	}
 }
+
+func TestOpenStoreConfiguresSQLitePragmas(t *testing.T) {
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "podcasts.db"), filepath.Join(dir, "media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	var journalMode string
+	var foreignKeys, busyTimeout int
+	if err := store.DB().QueryRow(`PRAGMA journal_mode`).Scan(&journalMode); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.DB().QueryRow(`PRAGMA foreign_keys`).Scan(&foreignKeys); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.DB().QueryRow(`PRAGMA busy_timeout`).Scan(&busyTimeout); err != nil {
+		t.Fatal(err)
+	}
+	if journalMode != "wal" || foreignKeys != 1 || busyTimeout != 5000 {
+		t.Fatalf("pragmas = (%q,%d,%d), want (wal,1,5000)", journalMode, foreignKeys, busyTimeout)
+	}
+}
+
+func TestListEpisodesReturnsEmptySlice(t *testing.T) {
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "podcasts.db"), filepath.Join(dir, "media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	episodes, err := store.ListEpisodes(context.Background(), 42)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if episodes == nil || len(episodes) != 0 {
+		t.Fatalf("ListEpisodes = %#v, want non-nil empty slice", episodes)
+	}
+}

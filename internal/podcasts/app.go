@@ -12,6 +12,10 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
+const downloadCompleteEvent = "podcasts:download-complete"
+
+var itunesSearchEndpoint = "https://itunes.apple.com/search"
+
 type App struct {
 	Store        *Store
 	MediaBaseURL string
@@ -20,6 +24,9 @@ type App struct {
 
 func (a *App) Startup(ctx context.Context) {
 	a.ctx = ctx
+	a.Store.SetDownloadListener(func(episodeID int64) {
+		runtime.EventsEmit(ctx, downloadCompleteEvent, episodeID)
+	})
 	go func() {
 		if err := a.RefreshAllFeeds(); err != nil {
 			fmt.Printf("podcasts3000: startup refresh: %v\n", err)
@@ -99,6 +106,12 @@ func (a *App) ShowInfo(message string) error {
 	})
 	return err
 }
+func (a *App) CopyToClipboard(text string) error {
+	if strings.TrimSpace(text) == "" {
+		return fmt.Errorf("nothing to copy")
+	}
+	return runtime.ClipboardSetText(a.ctx, text)
+}
 func (a *App) Subscribe(url string) (Podcast, error) {
 	return a.Store.Subscribe(context.Background(), url)
 }
@@ -146,11 +159,15 @@ func (a *App) SaveNote(id int64, note string) error {
 func (a *App) MediaHandler() http.Handler { return http.HandlerFunc(a.Store.ServeMedia) }
 
 func (a *App) SearchITunes(query string) ([]SearchResult, error) {
-	if query == "" {
+	return searchITunes(context.Background(), itunesSearchEndpoint, query)
+}
+
+func searchITunes(ctx context.Context, endpoint, query string) ([]SearchResult, error) {
+	if strings.TrimSpace(query) == "" {
 		return nil, fmt.Errorf("search query cannot be empty")
 	}
-	endpoint := "https://itunes.apple.com/search?media=podcast&entity=podcast&limit=25&term=" + url.QueryEscape(query)
-	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+	requestURL := strings.TrimRight(endpoint, "/") + "?media=podcast&entity=podcast&limit=25&term=" + url.QueryEscape(strings.TrimSpace(query))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create iTunes request: %w", err)
 	}

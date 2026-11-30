@@ -123,3 +123,18 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: Restoring the last played episode started audio automatically when the application opened.
 - Root Cause: Startup restoration reused the normal playback action, which calls the browser audio `play()` method.
 - Prevention Rule: Startup may restore the source and saved position, but must pass an explicit no-autostart path. User-initiated playback remains the only action that starts audio.
+
+## [2026-11-29] Atom Feed Title and Subtitle
+- Issue: New Atom parsing coverage produced "Untitled podcast" even though the feed contained a root `<title>` element.
+- Root Cause: `parseFeed` read the title exclusively from the RSS `<channel>` element and had no fallback to the Atom `<feed>` root fields.
+- Prevention Rule: Map both RSS channel fields and Atom root fields (`title`, `subtitle`) in `feedDocument`, and fall back to the Atom root when channel values are empty.
+
+## [2026-11-29] RFC-822 Date With Unpadded Day
+- Issue: A valid feed date in the form `3 Feb 24 04:05 UTC` failed `parseDate` and was discarded.
+- Root Cause: `time.RFC822` expects a zero-padded day (`02`), while real feeds often omit the leading zero.
+- Prevention Rule: Try an unpadded RFC-822 layout (`2 Jan 06 15:04 MST`) in addition to the standard layouts, and cover both forms with table-driven tests.
+
+## [2026-11-29] HTTP Range Test Off-By-One
+- Issue: The new range-serving test expected bytes 3-6 from `bytes=2-5` against `01234567`.
+- Root Cause: HTTP byte ranges are inclusive and zero-indexed, so `2-5` selects `2345`, not `3456`.
+- Prevention Rule: When asserting range responses, write the source as `01234567` and verify the inclusive zero-based slice explicitly instead of mentally shifting indices.

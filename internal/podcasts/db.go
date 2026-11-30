@@ -6,13 +6,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	_ "modernc.org/sqlite"
 )
 
 type Store struct {
-	db       *sql.DB
-	cacheDir string
+	db                 *sql.DB
+	cacheDir           string
+	mu                 sync.RWMutex
+	onDownloadComplete func(int64)
 }
 
 func OpenStore(path, cacheDir string) (*Store, error) {
@@ -39,6 +42,23 @@ func OpenStore(path, cacheDir string) (*Store, error) {
 }
 
 func (s *Store) Close() error { return s.db.Close() }
+
+// SetDownloadListener registers a callback invoked after an episode download is
+// committed to the cache. A nil listener disables notifications.
+func (s *Store) SetDownloadListener(listener func(episodeID int64)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onDownloadComplete = listener
+}
+
+func (s *Store) notifyDownloadComplete(episodeID int64) {
+	s.mu.RLock()
+	listener := s.onDownloadComplete
+	s.mu.RUnlock()
+	if listener != nil {
+		listener(episodeID)
+	}
+}
 
 func (s *Store) DB() *sql.DB { return s.db }
 

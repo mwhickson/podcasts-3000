@@ -80,7 +80,11 @@ func (s *Store) Download(ctx context.Context, episodeID int64) error {
 		return fmt.Errorf("complete download: %w", err)
 	}
 	_, err = s.db.ExecContext(ctx, `UPDATE episodes SET local_cache_path=?,is_downloaded=1 WHERE id=?`, final, episodeID)
-	return err
+	if err != nil {
+		return err
+	}
+	s.notifyDownloadComplete(episodeID)
+	return nil
 }
 
 func (s *Store) ServeMedia(w http.ResponseWriter, r *http.Request) {
