@@ -132,11 +132,17 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(app), `const restorePosition`) || !strings.Contains(string(app), `state.suppressProgress`) || !strings.Contains(string(app), `state.lastSavedPosition`) {
 		t.Fatal("frontend does not guard saved playback positions from premature progress writes")
 	}
-	if !strings.Contains(string(index), `id="mark-selected-played"`) || !strings.Contains(string(index), `id="mark-selected-unplayed"`) || !strings.Contains(string(index), `id="clear-selection"`) {
-		t.Fatal("frontend is missing bulk played-state controls")
+	if !strings.Contains(string(index), `id="mark-selected-played" class="icon-button"`) || !strings.Contains(string(index), `id="mark-selected-unplayed" class="icon-button"`) || !strings.Contains(string(index), `id="clear-selection" class="icon-button"`) {
+		t.Fatal("frontend is missing compact icon bulk played-state controls")
 	}
 	if !strings.Contains(string(app), `selectedEpisodeIDs`) || !strings.Contains(string(app), `data-select-episode`) || !strings.Contains(string(app), `select-all-episodes`) {
 		t.Fatal("frontend does not support selecting episodes with checkboxes")
+	}
+	if !strings.Contains(string(app), `querySelectorAll(".episode-select")`) {
+		t.Fatal("episode checkbox clicks are not handled on the label, so summary toggles can swallow them")
+	}
+	if !strings.Contains(string(css), `color-scheme: dark`) || !strings.Contains(string(css), `:root:not([data-theme="dark"]) .now-playing`) {
+		t.Fatal("media player controls do not have improved light-theme contrast")
 	}
 	if !strings.Contains(string(app), `App.MarkEpisodesPlayed`) || !strings.Contains(string(app), `App.MarkEpisodesUnplayed`) {
 		t.Fatal("frontend does not call bulk played-state bindings")

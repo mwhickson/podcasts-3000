@@ -178,3 +178,8 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: A native checkbox placed in an episode `<summary>` would also toggle the details row because the summary activation behavior still runs even when the click event propagation is stopped.
 - Root Cause: `<summary>` responds to descendant clicks as part of the event's default action, so handling only `change` leaves the row expanding or collapsing unexpectedly.
 - Prevention Rule: Handle checkbox clicks explicitly with `preventDefault()` plus `stopPropagation()`, flip the checkbox state manually, and keep selection in application state so re-renders restore checked rows.
+
+## [2026-11-29] Checkbox Handler Bound to Input Instead of Label
+- Issue: Episode checkboxes still appeared unclickable; clicking the cell expanded the details row instead of selecting the episode.
+- Root Cause: The handler was bound to the `<input>`, so clicking the surrounding `<label>` produced a separate synthetic click on the checkbox; `preventDefault()` on that synthetic event did not prevent the original click's `<summary>` activation behavior.
+- Prevention Rule: Bind the click handler to the wrapping `<label>` and call `preventDefault()` plus `stopPropagation()` there, then flip the nested checkbox manually. This covers both direct checkbox clicks and label-area clicks with one event and suppresses label forwarding and summary toggling.

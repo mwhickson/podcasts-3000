@@ -210,15 +210,17 @@ const bindEpisodeActions = (podcastID) => {
   document.querySelectorAll(".episode-actions button").forEach((button) => {
     button.onclick = (event) => event.stopPropagation();
   });
-  document.querySelectorAll("[data-select-episode]").forEach((checkbox) => {
-    checkbox.onclick = (event) => {
+  document.querySelectorAll(".episode-select").forEach((label) => {
+    label.onclick = (event) => {
       event.preventDefault();
       event.stopPropagation();
+      const checkbox = label.querySelector("input[data-select-episode]");
+      if (!checkbox) return;
       checkbox.checked = !checkbox.checked;
       const episodeID = Number(checkbox.dataset.selectEpisode);
       if (checkbox.checked) state.selectedEpisodeIDs.add(episodeID);
       else state.selectedEpisodeIDs.delete(episodeID);
-      checkbox.closest(".episode")?.classList.toggle("selected", checkbox.checked);
+      label.closest(".episode")?.classList.toggle("selected", checkbox.checked);
       updateSelectionUI();
     };
   });

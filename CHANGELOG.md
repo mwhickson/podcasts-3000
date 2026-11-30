@@ -37,3 +37,6 @@
 - Reduced startup `SQLITE_BUSY` failures by applying busy timeout and foreign-key pragmas to every SQLite connection.
 - Added a per-podcast reset that marks every episode unplayed and clears its saved position.
 - Added episode checkboxes with select-all, clear-selection, and bulk mark-played/mark-unplayed actions. Bulk mark-played purges cached media for the selected episodes, matching the single-episode action.
+- Fixed episode checkbox clicks being swallowed by the details summary so selecting an episode no longer expands its row.
+- Replaced the bulk played-state text buttons with compact icons matching the podcast list actions.
+- Improved light-theme contrast for the media player controls.

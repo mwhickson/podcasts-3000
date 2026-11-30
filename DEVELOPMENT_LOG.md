@@ -73,3 +73,12 @@
 - Kept selection in application state so re-renders and resizing preserve it, while filter, sort, and podcast changes clear it to avoid acting on hidden episodes.
 - Added Go tests for bulk state changes, unrelated-episode isolation, empty ID lists, cache purging, and whole-podcast reset, plus embedded-frontend assertions for the new bindings and controls.
 - Verified with `go test ./...`, `go vet ./...`, and a graphical startup smoke test.
+
+## Episode selection and player contrast refinements
+
+- Read `SCARS.md` first and traced the unclickable checkboxes to the handler being bound to the `<input>` rather than the wrapping `<label>` inside `<summary>`; a label click produced a separate synthetic checkbox click, leaving the original summary activation un-prevented.
+- Moved the selection handler to `.episode-select` so one event handles direct checkbox clicks and label-area clicks, preventing both label forwarding and summary toggling while flipping the checkbox manually.
+- Replaced the three bulk-action text buttons with icon buttons reusing the podcast-list played, unplayed, and remove glyphs, keeping tooltips and accessible labels.
+- Forced dark `color-scheme` on the native `<audio>` controls and added a border for definition; added a light-theme-only border to the now-playing button and strengthened its hover border.
+- Extended the embedded-frontend smoke test for the label-bound handler, compact icon controls, and player contrast rules.
+- Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and a graphical startup smoke test.
