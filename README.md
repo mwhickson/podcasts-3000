@@ -61,4 +61,4 @@ The backend is organized around `internal/podcasts.App` and is bound directly to
 
 ## Disclaimer
 
-This application was produced using AI (Gemini, Copilot).
+This application was produced using AI (Gemini, Copilot, and OpenCode).
