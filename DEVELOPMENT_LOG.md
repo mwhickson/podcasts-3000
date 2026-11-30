@@ -38,3 +38,10 @@
 - Wired the previously inert settings dialog to `SetPodcastUserAgent`, added per-feed refresh, and added clipboard bindings for feed and enclosure URLs.
 - Added frontend handling for `podcasts:download-complete` to switch from the remote enclosure to the loopback media URL while preserving position and play state.
 - Verified with `go test ./...`, `go vet ./...`, and `make runtime-test` before committing each increment.
+
+## UI density and theme revamp
+
+- Reworked the stylesheet around neutral light and dark palettes, thin borders, compact controls, and dense list rows instead of padded cards.
+- Replaced verbose text actions with accessible inline SVG icon buttons and retained all existing `data-*` action hooks and element IDs.
+- Added a persisted theme toggle with an early inline bootstrap to avoid a flash of the wrong palette, falling back to the operating system preference when unset.
+- Extended the embedded-frontend smoke test to assert the theme toggle, both theme palettes, icon actions, and saved theme state.

@@ -148,3 +148,8 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: A pending `loadedmetadata` listener from playback startup could fire after a local-cache handoff and reset the playhead to the original saved position.
 - Root Cause: Both startup and handoff restored their own captured positions without checking that the audio source was still the one they expected.
 - Prevention Rule: Guard position restoration with the expected source URL so metadata events from superseded audio sources are ignored.
+
+## [2026-11-29] Mobile-Style Density and Low-Contrast Accents
+- Issue: Card-style controls and blue-on-dark accents consumed content area and reduced legibility in a desktop-only application.
+- Root Cause: Mobile-friendly padding and saturated selection styling were carried into a Wails desktop player used primarily with a mouse and large window.
+- Prevention Rule: Prefer dense neutral desktop panels, compact icon actions with accessible labels, and explicit light and dark palettes. Reserve accent color for selection and status rather than large surfaces.

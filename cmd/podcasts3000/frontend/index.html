@@ -4,10 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Podcasts 3000</title>
+  <script>
+    (function () {
+      var theme = localStorage.getItem("podcasts3000.theme");
+      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header><h1>Podcasts 3000</h1><div class="toolbar"><button id="refresh-all">Refresh all</button><button id="purge-all">Purge all downloads</button></div></header>
+  <header><h1>Podcasts 3000</h1><div class="toolbar"><button id="refresh-all" class="icon-button" type="button" title="Refresh all feeds" aria-label="Refresh all feeds"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3v3h-3"/><path d="M12.6 6A5 5 0 1 0 13 10"/></svg></button><button id="purge-all" class="icon-button" type="button" title="Purge all downloads" aria-label="Purge all downloads"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/></svg></button><span class="toolbar-separator"></span><button id="theme-toggle" type="button" title="Switch to dark theme">Dark</button></div></header>
   <main>
     <aside>
       <div class="sidebar-controls">
@@ -16,7 +22,7 @@
         <details><summary>OPML</summary><div class="button-row"><button id="import-opml" type="button">Import subscriptions</button><button id="export-opml" type="button">Export subscriptions</button></div></details>
       </div>
       <section id="search-view" hidden>
-        <div class="subview-heading"><strong>Search results</strong><button id="close-search" class="icon-button" type="button" aria-label="Close search">✕ Close Search</button></div>
+        <div class="subview-heading"><strong>Search results</strong><button id="close-search" class="icon-button" type="button" title="Close search" aria-label="Close search"><svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
         <section id="search-results"></section>
       </section>
       <section id="podcasts"></section>

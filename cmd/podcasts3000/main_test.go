@@ -50,6 +50,16 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(index), `id="settings"`) || !strings.Contains(string(index), `id="custom-ua"`) || !strings.Contains(string(index), `id="copy-feed-url"`) || !strings.Contains(string(index), `id="save-settings"`) {
 		t.Fatal("frontend is missing wired podcast settings controls")
 	}
+	if !strings.Contains(string(index), `id="theme-toggle"`) {
+		t.Fatal("frontend is missing the theme toggle")
+	}
+	css, err := frontend.ReadFile("frontend/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(css), `:root[data-theme="dark"]`) || !strings.Contains(string(css), "--accent") {
+		t.Fatal("frontend stylesheet does not define light and dark theme variables")
+	}
 	app, err = frontend.ReadFile("frontend/app.js")
 	if err != nil {
 		t.Fatal(err)
@@ -112,5 +122,11 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	}
 	if !strings.Contains(string(app), `state.audioSource !== source`) {
 		t.Fatal("frontend does not guard against stale metadata position restores")
+	}
+	if !strings.Contains(string(app), `const iconPaths`) || !strings.Contains(string(app), `icon-button`) {
+		t.Fatal("frontend does not use compact icon actions")
+	}
+	if !strings.Contains(string(app), `const applyTheme`) || !strings.Contains(string(app), `podcasts3000.theme`) {
+		t.Fatal("frontend does not persist the selected theme")
 	}
 }

@@ -26,3 +26,6 @@
 - Added a download-complete event so remote playback switches to the cached file without losing position or play state.
 - Wired the podcast settings dialog for per-podcast User-Agent overrides and added per-feed refresh plus clipboard copy actions for feed and audio enclosure URLs.
 - Fixed Atom root title and subtitle parsing and support for RFC-822 dates with unpadded days.
+- Replaced card-style layout with a compact, traditional desktop interface: dense podcast and episode rows, small icon actions, and neutral toolbars.
+- Added light and dark themes with a persisted toggle and system-preference fallback.
+- Preserved every existing action behind compact icon buttons with tooltips and accessible labels.

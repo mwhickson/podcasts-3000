@@ -10,6 +10,18 @@ const state = {
 };
 const sidebarWidth = { min: 220, max: 560, default: 310 };
 const $ = (selector) => document.querySelector(selector);
+const iconPaths = {
+  refresh: '<path d="M13 3v3h-3"/><path d="M12.6 6A5 5 0 1 0 13 10"/>',
+  settings: '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.7 3.7l1.1 1.1M11.2 11.2l1.1 1.1M12.3 3.7l-1.1 1.1M4.8 11.2l-1.1 1.1"/>',
+  played: '<path d="M3 8.5l3 3 7-7"/>',
+  favorite: '<path d="M8 2l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.6 4.8 11.9l.6-3.6L2.8 5.8l3.6-.5z"/>',
+  copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M3 10.5V3h7.5"/>',
+  purge: '<path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/>',
+  remove: '<path d="M4 4l8 8M12 4l-8 8"/>',
+  play: '<path d="M5 3l8 5-8 5z"/>',
+  note: '<path d="M3 13l.8-3.5L10 3.3l2.7 2.7L6.5 12.2 3 13z"/>',
+};
+const icon = (name, active = false) => `<svg class="icon${active ? " is-active" : ""}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`;
 const escapeHTML = (value) => {
   const element = document.createElement("div");
   element.textContent = value || "";
@@ -51,6 +63,21 @@ const copyText = async (text, label) => {
     setStatus(`${label} copied to clipboard`, "success");
   } catch (error) { showError(error); }
 };
+const applyTheme = (theme) => {
+  const next = theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("podcasts3000.theme", theme);
+  $("#theme-toggle").textContent = next === "dark" ? "Dark" : "Light";
+  $("#theme-toggle").title = `Switch to ${next} theme`;
+};
+const initializeTheme = () => {
+  const saved = localStorage.getItem("podcasts3000.theme");
+  const systemDark = globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved === "light" || saved === "dark" ? saved : systemDark ? "dark" : "light");
+};
+$("#theme-toggle").onclick = () => {
+  applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+};
 const resetEpisodeFilters = () => {
   state.filters = { search: "", showAll: false, sort: "pub-desc" };
   $("#episode-search").value = "";
@@ -87,7 +114,7 @@ const formatDuration = (seconds) => {
 const renderEpisodes = () => {
   const episodes = filteredEpisodes();
   $("#episodes").innerHTML = episodes.length ? episodes.map((episode) =>
-    `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary class="episode-heading"><h3>${episode.isFavorite ? "★ " : ""}${escapeHTML(episode.title)} <span class="episode-meta">${formatDate(episode.pubDate)}</span></h3><div class="episode-actions"><button class="pill-button" data-play="${episode.id}">Play</button><button class="pill-button" data-played="${episode.id}">${episode.isCompleted ? "Mark unplayed" : "Mark played"}</button><button class="pill-button" data-favorite="${episode.id}">${episode.isFavorite ? "Unstar" : "Star"}</button><button class="pill-button" data-copy-audio="${episode.id}">Copy URL</button>${episode.isDownloaded ? `<button class="pill-button" data-purge-episode="${episode.id}">Purge</button>` : ""}</div></summary><div class="episode-body"><p class="episode-meta">${formatDuration(episode.durationSeconds)}</p><p>${escapeHTML(episode.description)}</p><textarea data-note="${episode.id}" placeholder="Add a note">${escapeHTML(episode.notes)}</textarea><button class="text-button" data-save-note="${episode.id}">Save note</button></div></details>`
+    `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary><span class="episode-title">${episode.isFavorite ? icon("favorite", true) + " " : ""}${escapeHTML(episode.title)}</span><span class="episode-date">${formatDate(episode.pubDate)}</span><span class="episode-duration">${formatDuration(episode.durationSeconds)}</span><span class="episode-actions"><button class="icon-button" data-play="${episode.id}" title="Play" aria-label="Play">${icon("play")}</button><button class="icon-button${episode.isCompleted ? " is-active" : ""}" data-played="${episode.id}" title="${episode.isCompleted ? "Mark unplayed" : "Mark played"}" aria-label="${episode.isCompleted ? "Mark unplayed" : "Mark played"}">${icon("played", episode.isCompleted)}</button><button class="icon-button${episode.isFavorite ? " is-active" : ""}" data-favorite="${episode.id}" title="${episode.isFavorite ? "Unstar" : "Star"}" aria-label="${episode.isFavorite ? "Unstar" : "Star"}">${icon("favorite", episode.isFavorite)}</button><button class="icon-button" data-copy-audio="${episode.id}" title="Copy audio URL" aria-label="Copy audio URL">${icon("copy")}</button>${episode.isDownloaded ? `<button class="icon-button" data-purge-episode="${episode.id}" title="Purge download" aria-label="Purge download">${icon("purge")}</button>` : ""}</span></summary><div class="episode-body"><p>${escapeHTML(episode.description)}</p><label class="note-label">Note<textarea data-note="${episode.id}" placeholder="Add a note">${escapeHTML(episode.notes)}</textarea></label><button class="text-button" data-save-note="${episode.id}">Save note</button></div></details>`
   ).join("") : `<p class="muted">${state.episodes.length ? "No episodes match the current filters." : "No episodes found in this feed."}</p>`;
 };
 const updatePlayingPodcast = () => {
@@ -209,7 +236,7 @@ async function loadPodcasts() {
   setStatus("Loading subscriptions…");
   const podcasts = (await App.ListPodcasts()) || [];
   $("#podcasts").innerHTML = podcasts.map((podcast) =>
-    `<div class="podcast ${state.podcast?.id === podcast.id ? "active" : ""} ${state.episode?.podcastId === podcast.id ? "playing" : ""} ${podcast.hasRecentUnplayed ? "recent-unplayed" : ""}" data-id="${podcast.id}"><span class="podcast-name">${escapeHTML(podcast.title)}</span><span class="podcast-actions"><button class="compact-button" data-refresh-podcast="${podcast.id}" title="Refresh this feed">Refresh</button><button class="compact-button" data-settings-podcast="${podcast.id}" title="Podcast settings">Settings</button><button class="compact-button" data-mark-podcast-played="${podcast.id}" title="Mark all episodes played">Mark Played</button>${podcast.hasCachedEpisodes ? `<button class="compact-button" data-purge-podcast="${podcast.id}" title="Purge this podcast's downloads">Purge</button>` : ""}<button class="compact-button" data-unsubscribe="${podcast.id}" title="Unsubscribe from this podcast">Unsubscribe</button></span></div>`
+    `<div class="podcast ${state.podcast?.id === podcast.id ? "active" : ""} ${state.episode?.podcastId === podcast.id ? "playing" : ""} ${podcast.hasRecentUnplayed ? "recent-unplayed" : ""}" data-id="${podcast.id}"><span class="podcast-name">${escapeHTML(podcast.title)}</span><span class="podcast-actions"><button class="icon-button" data-refresh-podcast="${podcast.id}" title="Refresh this feed" aria-label="Refresh this feed">${icon("refresh")}</button><button class="icon-button" data-settings-podcast="${podcast.id}" title="Podcast settings" aria-label="Podcast settings">${icon("settings")}</button><button class="icon-button" data-mark-podcast-played="${podcast.id}" title="Mark all episodes played" aria-label="Mark all episodes played">${icon("played")}</button>${podcast.hasCachedEpisodes ? `<button class="icon-button" data-purge-podcast="${podcast.id}" title="Purge this podcast's downloads" aria-label="Purge this podcast's downloads">${icon("purge")}</button>` : ""}<button class="icon-button" data-unsubscribe="${podcast.id}" title="Unsubscribe from this podcast" aria-label="Unsubscribe from this podcast">${icon("remove")}</button></span></div>`
   ).join("");
   document.querySelectorAll(".podcast").forEach((element) => {
     element.onclick = () => selectPodcast(Number(element.dataset.id));
@@ -301,7 +328,7 @@ async function selectPodcast(id) {
   state.episodes = (await App.ListEpisodes(id)) || [];
   setStatus(`${state.episodes.length} episode${state.episodes.length === 1 ? "" : "s"} loaded`, "success");
   $("#episode-toolbar").hidden = false;
-  $("#active-podcast").innerHTML = `<div class="active-podcast-header">${state.podcast.artworkUrl ? `<img src="${escapeHTML(state.podcast.artworkUrl)}" alt="" class="artwork">` : `<div class="artwork artwork-placeholder">P</div>`}<div><p class="eyebrow">Now browsing</p><h2>${escapeHTML(state.podcast.title)}</h2><p class="muted">${escapeHTML(state.podcast.description)}</p></div><div class="active-podcast-actions"><button id="copy-active-feed" class="pill-button" type="button">Copy feed URL</button></div></div>`;
+  $("#active-podcast").innerHTML = `<div class="active-podcast-header">${state.podcast.artworkUrl ? `<img src="${escapeHTML(state.podcast.artworkUrl)}" alt="" class="artwork">` : `<div class="artwork artwork-placeholder">P</div>`}<div><p class="eyebrow">Now browsing</p><h2>${escapeHTML(state.podcast.title)}</h2><p class="muted">${escapeHTML(state.podcast.description)}</p></div><div class="active-podcast-actions"><button id="copy-active-feed" class="icon-button" type="button" title="Copy feed URL" aria-label="Copy feed URL">${icon("copy")}</button></div></div>`;
   $("#copy-active-feed").onclick = () => {
     if (state.podcast?.feedUrl) copyText(state.podcast.feedUrl, "Feed URL");
   };
@@ -552,6 +579,7 @@ async function watchDownloads() {
   }
 }
 
+initializeTheme();
 resetEpisodeFilters();
 initializeLayout();
 watchDownloads();
