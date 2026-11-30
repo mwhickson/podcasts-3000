@@ -5,6 +5,8 @@ const state = {
   episodes: [],
   episode: null,
   audioSource: "",
+  suppressProgress: false,
+  lastSavedPosition: -1,
   settingsPodcastID: null,
   filters: { search: "", showAll: false, sort: "pub-desc" },
 };
@@ -22,6 +24,23 @@ const iconPaths = {
   note: '<path d="M3 13l.8-3.5L10 3.3l2.7 2.7L6.5 12.2 3 13z"/>',
 };
 const icon = (name, active = false) => `<svg class="icon${active ? " is-active" : ""}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`;
+const restorePosition = (audio, source, position, afterRestore) => {
+  let restored = false;
+  const apply = () => {
+    if (restored || state.audioSource !== source || audio.readyState === 0) return;
+    restored = true;
+    if (position > 0) {
+      audio.currentTime = Number.isFinite(audio.duration) && audio.duration > 0
+        ? Math.min(position, audio.duration)
+        : position;
+    }
+    state.lastSavedPosition = Math.floor(position);
+    state.suppressProgress = false;
+    if (afterRestore) afterRestore();
+  };
+  audio.addEventListener("loadedmetadata", apply, { once: true });
+  apply();
+};
 const escapeHTML = (value) => {
   const element = document.createElement("div");
   element.textContent = value || "";
@@ -111,9 +130,10 @@ const formatDuration = (seconds) => {
   const total = Math.max(0, Number(seconds) || 0);
   return total ? `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, "0")}s` : "Duration unknown";
 };
+const episodeColumns = `<div class="episode-columns" aria-hidden="true"><span>Title</span><span>Published</span><span>Length</span><span>Actions</span></div>`;
 const renderEpisodes = () => {
   const episodes = filteredEpisodes();
-  $("#episodes").innerHTML = episodes.length ? episodes.map((episode) =>
+  $("#episodes").innerHTML = episodes.length ? episodeColumns + episodes.map((episode) =>
     `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary><span class="episode-title">${episode.isFavorite ? icon("favorite", true) + " " : ""}${escapeHTML(episode.title)}</span><span class="episode-date">${formatDate(episode.pubDate)}</span><span class="episode-duration">${formatDuration(episode.durationSeconds)}</span><span class="episode-actions"><button class="icon-button" data-play="${episode.id}" title="Play" aria-label="Play">${icon("play")}</button><button class="icon-button${episode.isCompleted ? " is-active" : ""}" data-played="${episode.id}" title="${episode.isCompleted ? "Mark unplayed" : "Mark played"}" aria-label="${episode.isCompleted ? "Mark unplayed" : "Mark played"}">${icon("played", episode.isCompleted)}</button><button class="icon-button${episode.isFavorite ? " is-active" : ""}" data-favorite="${episode.id}" title="${episode.isFavorite ? "Unstar" : "Star"}" aria-label="${episode.isFavorite ? "Unstar" : "Star"}">${icon("favorite", episode.isFavorite)}</button><button class="icon-button" data-copy-audio="${episode.id}" title="Copy audio URL" aria-label="Copy audio URL">${icon("copy")}</button>${episode.isDownloaded ? `<button class="icon-button" data-purge-episode="${episode.id}" title="Purge download" aria-label="Purge download">${icon("purge")}</button>` : ""}</span></summary><div class="episode-body"><p>${escapeHTML(episode.description)}</p><label class="note-label">Note<textarea data-note="${episode.id}" placeholder="Add a note">${escapeHTML(episode.notes)}</textarea></label><button class="text-button" data-save-note="${episode.id}">Save note</button></div></details>`
   ).join("") : `<p class="muted">${state.episodes.length ? "No episodes match the current filters." : "No episodes found in this feed."}</p>`;
 };
@@ -328,7 +348,7 @@ async function selectPodcast(id) {
   state.episodes = (await App.ListEpisodes(id)) || [];
   setStatus(`${state.episodes.length} episode${state.episodes.length === 1 ? "" : "s"} loaded`, "success");
   $("#episode-toolbar").hidden = false;
-  $("#active-podcast").innerHTML = `<div class="active-podcast-header">${state.podcast.artworkUrl ? `<img src="${escapeHTML(state.podcast.artworkUrl)}" alt="" class="artwork">` : `<div class="artwork artwork-placeholder">P</div>`}<div><p class="eyebrow">Now browsing</p><h2>${escapeHTML(state.podcast.title)}</h2><p class="muted">${escapeHTML(state.podcast.description)}</p></div><div class="active-podcast-actions"><button id="copy-active-feed" class="icon-button" type="button" title="Copy feed URL" aria-label="Copy feed URL">${icon("copy")}</button></div></div>`;
+  $("#active-podcast").innerHTML = `<div class="active-podcast-header">${state.podcast.artworkUrl ? `<img src="${escapeHTML(state.podcast.artworkUrl)}" alt="" class="artwork">` : `<div class="artwork artwork-placeholder">P</div>`}<div class="podcast-heading"><h2>${escapeHTML(state.podcast.title)}</h2></div><div class="active-podcast-actions"><button id="copy-active-feed" class="icon-button" type="button" title="Copy feed URL" aria-label="Copy feed URL">${icon("copy")}</button></div></div>${state.podcast.description ? `<details class="podcast-description"><summary><span class="description-text">${escapeHTML(state.podcast.description)}</span></summary></details>` : ""}`;
   $("#copy-active-feed").onclick = () => {
     if (state.podcast?.feedUrl) copyText(state.podcast.feedUrl, "Feed URL");
   };
@@ -363,26 +383,20 @@ async function play(id, position = 0, autoStart = true) {
     renderEpisodes();
     bindEpisodeActions(episode.podcastId);
     updatePlayingPodcast();
+    state.suppressProgress = true;
+    state.lastSavedPosition = -1;
     state.audioSource = source;
     $("#audio").src = source;
     $("#now-playing").disabled = false;
     $("#now-playing").textContent = `${state.podcast?.title || "Podcast"} — ${episode.title}`;
-    const setPosition = () => {
+    restorePosition($("#audio"), source, position, () => {
       const audio = $("#audio");
-      if (state.audioSource !== source) return;
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         const duration = Math.floor(audio.duration);
         episode.durationSeconds = duration;
         App.UpdateDuration(episode.id, duration).catch(showError);
       }
-      if (position > 0 && Number.isFinite(audio.duration)) {
-        audio.currentTime = Math.min(position, audio.duration);
-      } else if (position > 0) {
-        audio.currentTime = position;
-      }
-    };
-    $("#audio").addEventListener("loadedmetadata", setPosition, { once: true });
-    setPosition();
+    });
     if (autoStart) {
       await $("#audio").play().catch((error) => {
         console.warn("Audio autoplay was not permitted; playback is ready to start.", error);
@@ -394,6 +408,8 @@ async function play(id, position = 0, autoStart = true) {
   } catch (error) {
     state.episode = null;
     state.audioSource = "";
+    state.suppressProgress = false;
+    state.lastSavedPosition = -1;
     $("#audio").removeAttribute("src");
     $("#audio").load();
     $("#now-playing").disabled = true;
@@ -487,15 +503,21 @@ $("#export-opml").onclick = async () => { try { setStatus("Exporting subscriptio
 
 $("#audio").addEventListener("timeupdate", () => {
   const episode = state.episode;
-  if (episode && Math.floor($("#audio").currentTime) % 5 === 0) {
-    App.SaveProgress(episode.id, Math.floor($("#audio").currentTime), false);
-  }
+  const audio = $("#audio");
+  if (!episode || state.suppressProgress || audio.readyState === 0) return;
+  const seconds = Math.floor(audio.currentTime);
+  if (seconds <= 0 || Math.abs(seconds - state.lastSavedPosition) < 5) return;
+  state.lastSavedPosition = seconds;
+  App.SaveProgress(episode.id, seconds, false).catch(showError);
 });
 $("#audio").addEventListener("ended", async () => {
   const episode = state.episode;
   if (!episode) return;
   try {
-    await App.SaveProgress(episode.id, Math.floor($("#audio").duration), true);
+    const duration = Math.floor($("#audio").duration);
+    state.suppressProgress = false;
+    state.lastSavedPosition = duration;
+    await App.SaveProgress(episode.id, duration, true);
     episode.isCompleted = true;
     episode.isDownloaded = false;
     renderEpisodes();
@@ -514,6 +536,9 @@ async function restoreLastPlayed() {
   } catch (error) {
     console.warn("Unable to restore last played episode; using default player state.", error);
     state.episode = null;
+    state.audioSource = "";
+    state.suppressProgress = false;
+    state.lastSavedPosition = -1;
     $("#audio").removeAttribute("src");
     $("#audio").load();
     $("#now-playing").disabled = true;
@@ -558,20 +583,17 @@ async function watchDownloads() {
       try {
         const localSource = await App.GetAudioSource(episode.id);
         if (localSource === state.audioSource) return;
+        state.suppressProgress = true;
+        state.lastSavedPosition = -1;
         state.audioSource = localSource;
-        audio.addEventListener("loadedmetadata", () => {
-          if (position > 0 && Number.isFinite(audio.duration)) {
-            audio.currentTime = Math.min(position, audio.duration);
-          } else if (position > 0) {
-            audio.currentTime = position;
-          }
+        audio.src = localSource;
+        audio.load();
+        restorePosition(audio, localSource, position, () => {
           if (wasPlaying) {
             audio.play().catch((error) => console.warn("Unable to resume after local handoff.", error));
           }
           setStatus("Switched to local copy", "success");
-        }, { once: true });
-        audio.src = localSource;
-        audio.load();
+        });
       } catch (error) { showError(error); }
     });
   } catch (error) {

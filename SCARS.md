@@ -153,3 +153,13 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: Card-style controls and blue-on-dark accents consumed content area and reduced legibility in a desktop-only application.
 - Root Cause: Mobile-friendly padding and saturated selection styling were carried into a Wails desktop player used primarily with a mouse and large window.
 - Prevention Rule: Prefer dense neutral desktop panels, compact icon actions with accessible labels, and explicit light and dark palettes. Reserve accent color for selection and status rather than large surfaces.
+
+## [2026-11-29] Saved Position Overwritten at Startup
+- Issue: Reloading the application reset an episode's saved timestamp because `timeupdate` wrote position `0` to the database before the restored position was applied; the download-complete handoff repeated the same write when it reset the audio source.
+- Root Cause: Progress persistence was unconditional, fired for every multiple of five seconds including zero, and had no suppression state covering source transitions.
+- Prevention Rule: Suppress progress writes while a new source loads, seed the last-saved position from the restored value, ignore non-positive positions, and reuse a single source-guarded restore helper for startup, manual play, and cache handoff.
+
+## [2026-11-29] Misaligned Episode Column Grid
+- Issue: Episode rows did not line up like a table because the actions column used `auto` width, so downloaded episodes with an extra Purge icon shifted every other column.
+- Root Cause: Per-row CSS grid templates with content-dependent column sizes cannot align across sibling rows.
+- Prevention Rule: Define one shared fixed-width grid template as a CSS custom property for table-like lists, add an explicit header row, and use inset box-shadow instead of left borders for row accents so content never shifts.

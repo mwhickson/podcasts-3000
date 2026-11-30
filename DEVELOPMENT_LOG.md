@@ -45,3 +45,12 @@
 - Replaced verbose text actions with accessible inline SVG icon buttons and retained all existing `data-*` action hooks and element IDs.
 - Added a persisted theme toggle with an early inline bootstrap to avoid a flash of the wrong palette, falling back to the operating system preference when unset.
 - Extended the embedded-frontend smoke test to assert the theme toggle, both theme palettes, icon actions, and saved theme state.
+
+## Desktop table layout and position restoration
+
+- Read `SCARS.md` first and traced the reported position reset to unconditional `timeupdate` writes at zero during startup and download handoff, not to the Go persistence layer.
+- Introduced a single source-guarded `restorePosition` helper and a suppression flag, seeded from the restored position, used by startup, manual play, and local-cache handoff.
+- Replaced the fluid episode grid with a shared fixed-width column template and an explicit header row; playing rows now use an inset accent so content stays aligned.
+- Raised the base font to 14px, compacted the sort dropdown, added an in-place description accordion, and made sidebar forms stretch to their container.
+- Extended the embedded-frontend smoke test for the new restoration guards, aligned columns, description accordion, form sizing, and typography.
+- Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and `git diff --check`.

@@ -129,4 +129,19 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(app), `const applyTheme`) || !strings.Contains(string(app), `podcasts3000.theme`) {
 		t.Fatal("frontend does not persist the selected theme")
 	}
+	if !strings.Contains(string(app), `const restorePosition`) || !strings.Contains(string(app), `state.suppressProgress`) || !strings.Contains(string(app), `state.lastSavedPosition`) {
+		t.Fatal("frontend does not guard saved playback positions from premature progress writes")
+	}
+	if !strings.Contains(string(app), `episodeColumns`) || !strings.Contains(string(css), `--episode-columns`) {
+		t.Fatal("episode list does not use fixed aligned columns")
+	}
+	if !strings.Contains(string(app), `class="podcast-description"`) || !strings.Contains(string(css), `.podcast-description[open]`) {
+		t.Fatal("podcast description is not available in an expandable accordion")
+	}
+	if !strings.Contains(string(css), `sidebar-controls form input { flex: 2 1 0; }`) || !strings.Contains(string(css), `sidebar-controls form button { flex: 1 1 0; min-width: 84px; }`) {
+		t.Fatal("sidebar subscription and search forms do not fill their containers")
+	}
+	if !strings.Contains(string(css), `font: 14px/1.4`) || !strings.Contains(string(css), `.episode-toolbar select`) {
+		t.Fatal("frontend does not use the larger desktop font and compact sort control")
+	}
 }

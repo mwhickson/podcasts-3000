@@ -29,3 +29,7 @@
 - Replaced card-style layout with a compact, traditional desktop interface: dense podcast and episode rows, small icon actions, and neutral toolbars.
 - Added light and dark themes with a persisted toggle and system-preference fallback.
 - Preserved every existing action behind compact icon buttons with tooltips and accessible labels.
+- Aligned episode rows into a fixed table-like grid with a header row and compacted the sort dropdown.
+- Increased the interface font size and made podcast descriptions expandable in place.
+- Made subscription and iTunes search forms fill the sidebar width.
+- Fixed saved playback positions being overwritten with zero on startup and during the remote-to-local download handoff.
