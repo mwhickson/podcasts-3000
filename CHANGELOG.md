@@ -33,3 +33,5 @@
 - Increased the interface font size and made podcast descriptions expandable in place.
 - Made subscription and iTunes search forms fill the sidebar width.
 - Fixed saved playback positions being overwritten with zero on startup and during the remote-to-local download handoff.
+- Silenced the WebKitGTK GC signal-handler override warning on Linux.
+- Reduced startup `SQLITE_BUSY` failures by applying busy timeout and foreign-key pragmas to every SQLite connection.

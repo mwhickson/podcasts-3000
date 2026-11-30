@@ -25,12 +25,16 @@ func OpenStore(path, cacheDir string) (*Store, error) {
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		return nil, fmt.Errorf("create cache directory: %w", err)
 	}
-	db, err := sql.Open("sqlite", path)
+	// busy_timeout and foreign_keys are connection-scoped in SQLite. Put them
+	// in the DSN so every pooled connection (including replacements) receives
+	// them; journal_mode is database-wide and only needs to be set once.
+	dsn := path + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"
+	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 	db.SetMaxOpenConns(8)
-	if _, err = db.Exec(`PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;`); err != nil {
+	if _, err = db.Exec(`PRAGMA journal_mode = WAL;`); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("configure database: %w", err)
 	}

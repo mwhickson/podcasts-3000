@@ -163,3 +163,13 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: Episode rows did not line up like a table because the actions column used `auto` width, so downloaded episodes with an extra Purge icon shifted every other column.
 - Root Cause: Per-row CSS grid templates with content-dependent column sizes cannot align across sibling rows.
 - Prevention Rule: Define one shared fixed-width grid template as a CSS custom property for table-like lists, add an explicit header row, and use inset box-shadow instead of left borders for row accents so content never shifts.
+
+## [2026-11-29] WebKit GC Signal Handler Warning
+- Issue: Startup logged `Overriding existing handler for signal 10` before the Wails window appeared.
+- Root Cause: Go's runtime installs handlers for most signals before WebKitGTK initializes, so WebKit's JSC GC thread-suspension signal already had a non-default handler.
+- Prevention Rule: On Linux, reset the signal WebKit will use (default SIGUSR1/10, or an explicit `JSC_SIGNAL_FOR_GC`) to `SIG_DFL` immediately before `wails.Run`. Leave `JSC_SIGNAL_FOR_GC` unset in normal startup to avoid JSC options parsing logging `ERROR: invalid option`.
+
+## [2026-11-29] Connection-Scoped SQLite Pragmas Applied Once
+- Issue: Startup feed refresh still failed intermittently with `SQLITE_BUSY` even though `busy_timeout = 5000` was configured in `OpenStore`.
+- Root Cause: `PRAGMA busy_timeout` and `PRAGMA foreign_keys` are per-connection settings; a single `db.Exec` configured only whichever pooled connection served that call, leaving other connections with the zero-millisecond default.
+- Prevention Rule: Put connection-scoped pragmas in the `modernc.org/sqlite` DSN so every new or replacement pooled connection inherits them, and keep database-wide `journal_mode = WAL` as a separate one-time pragma.

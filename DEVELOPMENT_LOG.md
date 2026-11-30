@@ -54,3 +54,11 @@
 - Raised the base font to 14px, compacted the sort dropdown, added an in-place description accordion, and made sidebar forms stretch to their container.
 - Extended the embedded-frontend smoke test for the new restoration guards, aligned columns, description accordion, form sizing, and typography.
 - Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and `git diff --check`.
+
+## Runtime startup hardening
+
+- Read `SCARS.md` first and traced the WebKit warning to Go's runtime signal handlers being installed before WebKitGTK's JSC GC handler.
+- Added a Linux-only pre-`wails.Run` step that resets the GC signal to its default disposition without setting `JSC_SIGNAL_FOR_GC`, avoiding both the override warning and JSC's "invalid option" log.
+- Moved `busy_timeout` and `foreign_keys` into the SQLite DSN so every pooled and replacement connection has them; WAL remains a one-time database-level pragma.
+- Added focused tests for signal selection, per-connection pragmas, and progress writes waiting on a concurrent database writer.
+- Verified with a graphical startup smoke test showing no WebKit signal warning, plus `go test ./...`, `go vet ./...`, `make runtime-test`, and `git diff --check`.

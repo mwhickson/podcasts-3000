@@ -145,3 +145,20 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 		t.Fatal("frontend does not use the larger desktop font and compact sort control")
 	}
 }
+
+func TestWebKitGCSignalSelection(t *testing.T) {
+	t.Setenv("JSC_SIGNAL_FOR_GC", "")
+	if got := webkitGCSignal(); got != webkitDefaultGCSignal {
+		t.Fatalf("default signal = %d, want %d", got, webkitDefaultGCSignal)
+	}
+	t.Setenv("JSC_SIGNAL_FOR_GC", "31")
+	if got := webkitGCSignal(); got != 31 {
+		t.Fatalf("explicit signal = %d, want 31", got)
+	}
+	for _, value := range []string{"not-a-signal", "0", "-5"} {
+		t.Setenv("JSC_SIGNAL_FOR_GC", value)
+		if got := webkitGCSignal(); got != webkitDefaultGCSignal {
+			t.Fatalf("signal for %q = %d, want %d", value, got, webkitDefaultGCSignal)
+		}
+	}
+}

@@ -2,8 +2,10 @@ package podcasts
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestListEpisodesIncludesPlaybackAndFavoriteState(t *testing.T) {
@@ -97,6 +99,102 @@ func TestOpenStoreConfiguresSQLitePragmas(t *testing.T) {
 	}
 	if journalMode != "wal" || foreignKeys != 1 || busyTimeout != 5000 {
 		t.Fatalf("pragmas = (%q,%d,%d), want (wal,1,5000)", journalMode, foreignKeys, busyTimeout)
+	}
+}
+
+func TestOpenStoreAppliesPragmasToEveryConnection(t *testing.T) {
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "podcasts.db"), filepath.Join(dir, "media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+
+	conns := make([]*sql.Conn, 4)
+	for i := range conns {
+		conn, err := store.DB().Conn(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		conns[i] = conn
+		defer conn.Close()
+	}
+	for i, conn := range conns {
+		var foreignKeys, busyTimeout int
+		if err := conn.QueryRowContext(ctx, `PRAGMA foreign_keys`).Scan(&foreignKeys); err != nil {
+			t.Fatal(err)
+		}
+		if err := conn.QueryRowContext(ctx, `PRAGMA busy_timeout`).Scan(&busyTimeout); err != nil {
+			t.Fatal(err)
+		}
+		if foreignKeys != 1 || busyTimeout != 5000 {
+			t.Fatalf("connection %d pragmas = (%d,%d), want (1,5000)", i, foreignKeys, busyTimeout)
+		}
+	}
+}
+
+func TestSaveProgressWaitsForConcurrentWriter(t *testing.T) {
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "podcasts.db"), filepath.Join(dir, "media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+
+	result, err := store.DB().ExecContext(ctx, `INSERT INTO podcasts(feed_url,title) VALUES('https://example.test/locked.xml','Locked')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	podcastID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = store.DB().ExecContext(ctx, `INSERT INTO episodes(podcast_id,guid,title,audio_url) VALUES(?,?,?,?)`, podcastID, "locked", "Locked", "https://example.test/locked.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	episodeID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	conn, err := store.DB().Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE episodes SET title='Writer lock' WHERE id=?`, episodeID); err != nil {
+		t.Fatal(err)
+	}
+
+	commitErr := make(chan error, 1)
+	go func() {
+		time.Sleep(150 * time.Millisecond)
+		commitErr <- tx.Commit()
+	}()
+
+	saveCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if err := store.SaveProgress(saveCtx, episodeID, 42, false); err != nil {
+		t.Fatalf("SaveProgress did not wait for concurrent writer: %v", err)
+	}
+	if err := <-commitErr; err != nil {
+		t.Fatal(err)
+	}
+
+	episodes, err := store.ListEpisodes(ctx, podcastID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(episodes) != 1 || episodes[0].PositionSeconds != 42 {
+		t.Fatalf("unexpected saved position: %#v", episodes)
 	}
 }
 

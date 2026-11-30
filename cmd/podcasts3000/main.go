@@ -25,6 +25,8 @@ import (
 var frontend embed.FS
 
 func main() {
+	configureWebKitGCSignal()
+
 	dataDir := defaultDataDir()
 	if value := os.Getenv("PODCASTS3000_DATA_DIR"); value != "" {
 		dataDir = value
