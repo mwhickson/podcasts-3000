@@ -164,6 +164,67 @@ func (s *Store) MarkPodcastPlayed(ctx context.Context, podcastID int64) error {
 	return err
 }
 
+// MarkPodcastUnplayed removes saved playback state for every episode in a
+// podcast so the whole list returns to a true unplayed state, including its
+// saved positions.
+func (s *Store) MarkPodcastUnplayed(ctx context.Context, podcastID int64) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM playback_state WHERE episode_id IN (SELECT id FROM episodes WHERE podcast_id=?)`, podcastID)
+	return err
+}
+
+const markEpisodesPlayedSQL = `INSERT INTO playback_state(episode_id,position_seconds,is_completed,last_played_at)
+	VALUES(?,COALESCE((SELECT duration_seconds FROM episodes WHERE id=?),0),1,CURRENT_TIMESTAMP)
+	ON CONFLICT(episode_id) DO UPDATE SET position_seconds=excluded.position_seconds,is_completed=excluded.is_completed,last_played_at=CURRENT_TIMESTAMP`
+
+const markEpisodesUnplayedSQL = `INSERT INTO playback_state(episode_id,position_seconds,is_completed,last_played_at)
+	VALUES(?,0,0,CURRENT_TIMESTAMP)
+	ON CONFLICT(episode_id) DO UPDATE SET position_seconds=excluded.position_seconds,is_completed=excluded.is_completed,last_played_at=CURRENT_TIMESTAMP`
+
+// MarkEpisodesPlayed marks an explicit set of episodes played and purges any
+// cached media for them, matching the single-episode SaveProgress behavior.
+func (s *Store) MarkEpisodesPlayed(ctx context.Context, episodeIDs []int64) error {
+	if err := s.markEpisodes(ctx, episodeIDs, markEpisodesPlayedSQL, func(id int64) []any { return []any{id, id} }); err != nil {
+		return err
+	}
+	for _, id := range episodeIDs {
+		if err := s.PurgeCache(ctx, "episode", id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// MarkEpisodesUnplayed clears completion and saved position for an explicit
+// set of episodes without touching cached media.
+func (s *Store) MarkEpisodesUnplayed(ctx context.Context, episodeIDs []int64) error {
+	return s.markEpisodes(ctx, episodeIDs, markEpisodesUnplayedSQL, func(id int64) []any { return []any{id} })
+}
+
+func (s *Store) markEpisodes(ctx context.Context, episodeIDs []int64, query string, args func(int64) []any) error {
+	if len(episodeIDs) == 0 {
+		return nil
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	stmt, err := tx.PrepareContext(ctx, query)
+	if err != nil {
+		return err
+	}
+	for _, id := range episodeIDs {
+		if _, err = stmt.ExecContext(ctx, args(id)...); err != nil {
+			stmt.Close()
+			return fmt.Errorf("mark episode %d: %w", id, err)
+		}
+	}
+	if err = stmt.Close(); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *Store) UpdateDuration(ctx context.Context, episodeID int64, seconds int) error {
 	if seconds <= 0 {
 		return nil

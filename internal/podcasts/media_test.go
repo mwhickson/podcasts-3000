@@ -386,3 +386,151 @@ func TestMarkPodcastPlayedMarksAllEpisodes(t *testing.T) {
 		t.Fatalf("completed episodes = %d, want 2", count)
 	}
 }
+
+func TestMarkEpisodesPlayedAndUnplayed(t *testing.T) {
+	store, podcastID, firstID := newTestStoreWithEpisode(t, "https://example.test/first.mp3", "")
+	if _, err := store.DB().Exec(`UPDATE episodes SET duration_seconds=90 WHERE id=?`, firstID); err != nil {
+		t.Fatal(err)
+	}
+	result, err := store.DB().Exec(`INSERT INTO episodes(podcast_id,guid,title,audio_url,duration_seconds) VALUES(?,?,?,?,?)`, podcastID, "second", "Episode 2", "https://example.test/second.mp3", 120)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = store.DB().Exec(`INSERT INTO podcasts(feed_url,title) VALUES('https://example.test/other.xml','Other')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherPodcastID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = store.DB().Exec(`INSERT INTO episodes(podcast_id,guid,title,audio_url) VALUES(?,?,?,?)`, otherPodcastID, "other", "Other episode", "https://example.test/other.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherEpisodeID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cachePath := filepath.Join(store.cacheDir, "bulk.mp3")
+	if err := os.WriteFile(cachePath, []byte("audio"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.DB().Exec(`UPDATE episodes SET local_cache_path=?,is_downloaded=1 WHERE id=?`, cachePath, firstID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.MarkEpisodesPlayed(context.Background(), []int64{firstID, secondID}); err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []struct {
+		id       int64
+		position int
+	}{{firstID, 90}, {secondID, 120}} {
+		var completed, position int
+		if err := store.DB().QueryRow(`SELECT is_completed,position_seconds FROM playback_state WHERE episode_id=?`, expected.id).Scan(&completed, &position); err != nil {
+			t.Fatal(err)
+		}
+		if completed != 1 || position != expected.position {
+			t.Fatalf("episode %d state = (%d,%d), want (1,%d)", expected.id, completed, position, expected.position)
+		}
+	}
+	if _, err := os.Stat(cachePath); !os.IsNotExist(err) {
+		t.Fatalf("cache file still exists after bulk played action, stat error: %v", err)
+	}
+	var localPath string
+	if err := store.DB().QueryRow(`SELECT COALESCE(local_cache_path,'') FROM episodes WHERE id=?`, firstID).Scan(&localPath); err != nil {
+		t.Fatal(err)
+	}
+	if localPath != "" {
+		t.Fatalf("local cache path = %q after bulk played action, want empty", localPath)
+	}
+	var unrelated int
+	if err := store.DB().QueryRow(`SELECT COUNT(*) FROM playback_state WHERE episode_id=?`, otherEpisodeID).Scan(&unrelated); err != nil {
+		t.Fatal(err)
+	}
+	if unrelated != 0 {
+		t.Fatalf("unrelated playback state count = %d, want 0", unrelated)
+	}
+
+	if err := store.MarkEpisodesUnplayed(context.Background(), []int64{firstID}); err != nil {
+		t.Fatal(err)
+	}
+	var completed, position int
+	if err := store.DB().QueryRow(`SELECT is_completed,position_seconds FROM playback_state WHERE episode_id=?`, firstID).Scan(&completed, &position); err != nil {
+		t.Fatal(err)
+	}
+	if completed != 0 || position != 0 {
+		t.Fatalf("episode %d state = (%d,%d), want (0,0)", firstID, completed, position)
+	}
+	if err := store.DB().QueryRow(`SELECT is_completed FROM playback_state WHERE episode_id=?`, secondID).Scan(&completed); err != nil {
+		t.Fatal(err)
+	}
+	if completed != 1 {
+		t.Fatalf("episode %d completed = %d after unplaying another episode, want 1", secondID, completed)
+	}
+	if err := store.MarkEpisodesPlayed(context.Background(), nil); err != nil {
+		t.Fatalf("empty bulk played action failed: %v", err)
+	}
+	if err := store.MarkEpisodesUnplayed(context.Background(), nil); err != nil {
+		t.Fatalf("empty bulk unplayed action failed: %v", err)
+	}
+}
+
+func TestMarkPodcastUnplayedClearsPlaybackState(t *testing.T) {
+	store, podcastID, firstID := newTestStoreWithEpisode(t, "https://example.test/first.mp3", "")
+	result, err := store.DB().Exec(`INSERT INTO episodes(podcast_id,guid,title,audio_url) VALUES(?,?,?,?)`, podcastID, "second", "Episode 2", "https://example.test/second.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = store.DB().Exec(`INSERT INTO podcasts(feed_url,title) VALUES('https://example.test/other.xml','Other')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherPodcastID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err = store.DB().Exec(`INSERT INTO episodes(podcast_id,guid,title,audio_url) VALUES(?,?,?,?)`, otherPodcastID, "other", "Other episode", "https://example.test/other.mp3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	otherEpisodeID, err := result.LastInsertId()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.MarkPodcastPlayed(context.Background(), podcastID); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveProgress(context.Background(), otherEpisodeID, 33, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.MarkPodcastUnplayed(context.Background(), podcastID); err != nil {
+		t.Fatal(err)
+	}
+
+	var cleared int
+	if err := store.DB().QueryRow(`SELECT COUNT(*) FROM playback_state WHERE episode_id IN (?,?)`, firstID, secondID).Scan(&cleared); err != nil {
+		t.Fatal(err)
+	}
+	if cleared != 0 {
+		t.Fatalf("podcast playback state count = %d, want 0", cleared)
+	}
+	var completed, position int
+	if err := store.DB().QueryRow(`SELECT is_completed,position_seconds FROM playback_state WHERE episode_id=?`, otherEpisodeID).Scan(&completed, &position); err != nil {
+		t.Fatal(err)
+	}
+	if completed != 0 || position != 33 {
+		t.Fatalf("unrelated episode state = (%d,%d), want (0,33)", completed, position)
+	}
+}

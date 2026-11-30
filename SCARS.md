@@ -173,3 +173,8 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: Startup feed refresh still failed intermittently with `SQLITE_BUSY` even though `busy_timeout = 5000` was configured in `OpenStore`.
 - Root Cause: `PRAGMA busy_timeout` and `PRAGMA foreign_keys` are per-connection settings; a single `db.Exec` configured only whichever pooled connection served that call, leaving other connections with the zero-millisecond default.
 - Prevention Rule: Put connection-scoped pragmas in the `modernc.org/sqlite` DSN so every new or replacement pooled connection inherits them, and keep database-wide `journal_mode = WAL` as a separate one-time pragma.
+
+## [2026-11-29] Checkbox Inside Episode Summary
+- Issue: A native checkbox placed in an episode `<summary>` would also toggle the details row because the summary activation behavior still runs even when the click event propagation is stopped.
+- Root Cause: `<summary>` responds to descendant clicks as part of the event's default action, so handling only `change` leaves the row expanding or collapsing unexpectedly.
+- Prevention Rule: Handle checkbox clicks explicitly with `preventDefault()` plus `stopPropagation()`, flip the checkbox state manually, and keep selection in application state so re-renders restore checked rows.

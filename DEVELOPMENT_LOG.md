@@ -62,3 +62,14 @@
 - Moved `busy_timeout` and `foreign_keys` into the SQLite DSN so every pooled and replacement connection has them; WAL remains a one-time database-level pragma.
 - Added focused tests for signal selection, per-connection pragmas, and progress writes waiting on a concurrent database writer.
 - Verified with a graphical startup smoke test showing no WebKit signal warning, plus `go test ./...`, `go vet ./...`, `make runtime-test`, and `git diff --check`.
+
+## Bulk played-state management
+
+- Read `SCARS.md` first and kept the existing save-progress, filter, and playback-restoration paths intact.
+- Added store and bound methods for resetting a whole podcast to unplayed (deleting playback state, including saved positions) and for marking explicit episode ID sets played or unplayed in one transaction.
+- Bulk mark-played purges cached media for the selected episodes so it behaves like the existing single-episode mark-played action; bulk mark-unplayed leaves downloads alone.
+- Added a checkbox column, select-all header control, selection count, clear-selection action, and bulk played/unplayed buttons to the episode toolbar.
+- Added a per-podcast "mark all episodes unplayed" icon beside the existing mark-all-played action, gated by a native confirmation.
+- Kept selection in application state so re-renders and resizing preserve it, while filter, sort, and podcast changes clear it to avoid acting on hidden episodes.
+- Added Go tests for bulk state changes, unrelated-episode isolation, empty ID lists, cache purging, and whole-podcast reset, plus embedded-frontend assertions for the new bindings and controls.
+- Verified with `go test ./...`, `go vet ./...`, and a graphical startup smoke test.

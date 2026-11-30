@@ -7,6 +7,7 @@ const state = {
   audioSource: "",
   suppressProgress: false,
   lastSavedPosition: -1,
+  selectedEpisodeIDs: new Set(),
   settingsPodcastID: null,
   filters: { search: "", showAll: false, sort: "pub-desc" },
 };
@@ -16,6 +17,7 @@ const iconPaths = {
   refresh: '<path d="M13 3v3h-3"/><path d="M12.6 6A5 5 0 1 0 13 10"/>',
   settings: '<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.7 3.7l1.1 1.1M11.2 11.2l1.1 1.1M12.3 3.7l-1.1 1.1M4.8 11.2l-1.1 1.1"/>',
   played: '<path d="M3 8.5l3 3 7-7"/>',
+  unplayed: '<circle cx="8" cy="8" r="5.6"/>',
   favorite: '<path d="M8 2l1.6 3.3 3.6.5-2.6 2.5.6 3.6L8 10.6 4.8 11.9l.6-3.6L2.8 5.8l3.6-.5z"/>',
   copy: '<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M3 10.5V3h7.5"/>',
   purge: '<path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/>',
@@ -99,6 +101,7 @@ $("#theme-toggle").onclick = () => {
 };
 const resetEpisodeFilters = () => {
   state.filters = { search: "", showAll: false, sort: "pub-desc" };
+  state.selectedEpisodeIDs.clear();
   $("#episode-search").value = "";
   $("#unplayed-only").checked = false;
   $("#episode-sort").value = "pub-desc";
@@ -125,17 +128,35 @@ const filteredEpisodes = () => {
     })
     .map(({ episode }) => episode);
 };
+const updateSelectionUI = () => {
+  const count = state.selectedEpisodeIDs.size;
+  $("#selection-count").textContent = `${count} selected`;
+  $("#mark-selected-played").disabled = count === 0;
+  $("#mark-selected-unplayed").disabled = count === 0;
+  $("#clear-selection").disabled = count === 0;
+  const selectAll = $("#select-all-episodes");
+  if (selectAll) {
+    const visible = filteredEpisodes();
+    selectAll.checked = visible.length > 0 && visible.every((episode) => state.selectedEpisodeIDs.has(episode.id));
+    selectAll.indeterminate = visible.some((episode) => state.selectedEpisodeIDs.has(episode.id)) && !selectAll.checked;
+  }
+};
+const clearEpisodeSelection = () => {
+  state.selectedEpisodeIDs.clear();
+  updateSelectionUI();
+};
 const formatDate = (value) => value ? new Date(value).toLocaleDateString() : "Publication date unknown";
 const formatDuration = (seconds) => {
   const total = Math.max(0, Number(seconds) || 0);
   return total ? `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, "0")}s` : "Duration unknown";
 };
-const episodeColumns = `<div class="episode-columns" aria-hidden="true"><span>Title</span><span>Published</span><span>Length</span><span>Actions</span></div>`;
+const episodeColumns = `<div class="episode-columns"><span><input id="select-all-episodes" type="checkbox" title="Select all visible episodes" aria-label="Select all visible episodes"></span><span>Title</span><span>Published</span><span>Length</span><span>Actions</span></div>`;
 const renderEpisodes = () => {
   const episodes = filteredEpisodes();
   $("#episodes").innerHTML = episodes.length ? episodeColumns + episodes.map((episode) =>
-    `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary><span class="episode-title">${episode.isFavorite ? icon("favorite", true) + " " : ""}${escapeHTML(episode.title)}</span><span class="episode-date">${formatDate(episode.pubDate)}</span><span class="episode-duration">${formatDuration(episode.durationSeconds)}</span><span class="episode-actions"><button class="icon-button" data-play="${episode.id}" title="Play" aria-label="Play">${icon("play")}</button><button class="icon-button${episode.isCompleted ? " is-active" : ""}" data-played="${episode.id}" title="${episode.isCompleted ? "Mark unplayed" : "Mark played"}" aria-label="${episode.isCompleted ? "Mark unplayed" : "Mark played"}">${icon("played", episode.isCompleted)}</button><button class="icon-button${episode.isFavorite ? " is-active" : ""}" data-favorite="${episode.id}" title="${episode.isFavorite ? "Unstar" : "Star"}" aria-label="${episode.isFavorite ? "Unstar" : "Star"}">${icon("favorite", episode.isFavorite)}</button><button class="icon-button" data-copy-audio="${episode.id}" title="Copy audio URL" aria-label="Copy audio URL">${icon("copy")}</button>${episode.isDownloaded ? `<button class="icon-button" data-purge-episode="${episode.id}" title="Purge download" aria-label="Purge download">${icon("purge")}</button>` : ""}</span></summary><div class="episode-body"><p>${escapeHTML(episode.description)}</p><label class="note-label">Note<textarea data-note="${episode.id}" placeholder="Add a note">${escapeHTML(episode.notes)}</textarea></label><button class="text-button" data-save-note="${episode.id}">Save note</button></div></details>`
+    `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.selectedEpisodeIDs.has(episode.id) ? "selected" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary><label class="episode-select"><input type="checkbox" data-select-episode="${episode.id}" ${state.selectedEpisodeIDs.has(episode.id) ? "checked" : ""} aria-label="Select ${escapeHTML(episode.title)}"></label><span class="episode-title">${episode.isFavorite ? icon("favorite", true) + " " : ""}${escapeHTML(episode.title)}</span><span class="episode-date">${formatDate(episode.pubDate)}</span><span class="episode-duration">${formatDuration(episode.durationSeconds)}</span><span class="episode-actions"><button class="icon-button" data-play="${episode.id}" title="Play" aria-label="Play">${icon("play")}</button><button class="icon-button${episode.isCompleted ? " is-active" : ""}" data-played="${episode.id}" title="${episode.isCompleted ? "Mark unplayed" : "Mark played"}" aria-label="${episode.isCompleted ? "Mark unplayed" : "Mark played"}">${icon("played", episode.isCompleted)}</button><button class="icon-button${episode.isFavorite ? " is-active" : ""}" data-favorite="${episode.id}" title="${episode.isFavorite ? "Unstar" : "Star"}" aria-label="${episode.isFavorite ? "Unstar" : "Star"}">${icon("favorite", episode.isFavorite)}</button><button class="icon-button" data-copy-audio="${episode.id}" title="Copy audio URL" aria-label="Copy audio URL">${icon("copy")}</button>${episode.isDownloaded ? `<button class="icon-button" data-purge-episode="${episode.id}" title="Purge download" aria-label="Purge download">${icon("purge")}</button>` : ""}</span></summary><div class="episode-body"><p>${escapeHTML(episode.description)}</p><label class="note-label">Note<textarea data-note="${episode.id}" placeholder="Add a note">${escapeHTML(episode.notes)}</textarea></label><button class="text-button" data-save-note="${episode.id}">Save note</button></div></details>`
   ).join("") : `<p class="muted">${state.episodes.length ? "No episodes match the current filters." : "No episodes found in this feed."}</p>`;
+  updateSelectionUI();
 };
 const updatePlayingPodcast = () => {
   document.querySelectorAll(".podcast").forEach((element) => {
@@ -189,6 +210,30 @@ const bindEpisodeActions = (podcastID) => {
   document.querySelectorAll(".episode-actions button").forEach((button) => {
     button.onclick = (event) => event.stopPropagation();
   });
+  document.querySelectorAll("[data-select-episode]").forEach((checkbox) => {
+    checkbox.onclick = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      checkbox.checked = !checkbox.checked;
+      const episodeID = Number(checkbox.dataset.selectEpisode);
+      if (checkbox.checked) state.selectedEpisodeIDs.add(episodeID);
+      else state.selectedEpisodeIDs.delete(episodeID);
+      checkbox.closest(".episode")?.classList.toggle("selected", checkbox.checked);
+      updateSelectionUI();
+    };
+  });
+  const selectAll = $("#select-all-episodes");
+  if (selectAll) {
+    selectAll.onclick = (event) => event.stopPropagation();
+    selectAll.onchange = () => {
+      filteredEpisodes().forEach((episode) => {
+        if (selectAll.checked) state.selectedEpisodeIDs.add(episode.id);
+        else state.selectedEpisodeIDs.delete(episode.id);
+      });
+      renderEpisodes();
+      bindEpisodeActions(podcastID);
+    };
+  }
   document.querySelectorAll("[data-play]").forEach((button) => {
     button.onclick = (event) => {
       event.stopPropagation();
@@ -250,13 +295,14 @@ const bindEpisodeActions = (podcastID) => {
       } catch (error) { showError(error); }
     };
   });
+  updateSelectionUI();
 };
 
 async function loadPodcasts() {
   setStatus("Loading subscriptions…");
   const podcasts = (await App.ListPodcasts()) || [];
   $("#podcasts").innerHTML = podcasts.map((podcast) =>
-    `<div class="podcast ${state.podcast?.id === podcast.id ? "active" : ""} ${state.episode?.podcastId === podcast.id ? "playing" : ""} ${podcast.hasRecentUnplayed ? "recent-unplayed" : ""}" data-id="${podcast.id}"><span class="podcast-name">${escapeHTML(podcast.title)}</span><span class="podcast-actions"><button class="icon-button" data-refresh-podcast="${podcast.id}" title="Refresh this feed" aria-label="Refresh this feed">${icon("refresh")}</button><button class="icon-button" data-settings-podcast="${podcast.id}" title="Podcast settings" aria-label="Podcast settings">${icon("settings")}</button><button class="icon-button" data-mark-podcast-played="${podcast.id}" title="Mark all episodes played" aria-label="Mark all episodes played">${icon("played")}</button>${podcast.hasCachedEpisodes ? `<button class="icon-button" data-purge-podcast="${podcast.id}" title="Purge this podcast's downloads" aria-label="Purge this podcast's downloads">${icon("purge")}</button>` : ""}<button class="icon-button" data-unsubscribe="${podcast.id}" title="Unsubscribe from this podcast" aria-label="Unsubscribe from this podcast">${icon("remove")}</button></span></div>`
+    `<div class="podcast ${state.podcast?.id === podcast.id ? "active" : ""} ${state.episode?.podcastId === podcast.id ? "playing" : ""} ${podcast.hasRecentUnplayed ? "recent-unplayed" : ""}" data-id="${podcast.id}"><span class="podcast-name">${escapeHTML(podcast.title)}</span><span class="podcast-actions"><button class="icon-button" data-refresh-podcast="${podcast.id}" title="Refresh this feed" aria-label="Refresh this feed">${icon("refresh")}</button><button class="icon-button" data-settings-podcast="${podcast.id}" title="Podcast settings" aria-label="Podcast settings">${icon("settings")}</button><button class="icon-button" data-mark-podcast-played="${podcast.id}" title="Mark all episodes played" aria-label="Mark all episodes played">${icon("played")}</button><button class="icon-button" data-mark-podcast-unplayed="${podcast.id}" title="Mark all episodes unplayed and clear saved positions" aria-label="Mark all episodes unplayed and clear saved positions">${icon("unplayed")}</button>${podcast.hasCachedEpisodes ? `<button class="icon-button" data-purge-podcast="${podcast.id}" title="Purge this podcast's downloads" aria-label="Purge this podcast's downloads">${icon("purge")}</button>` : ""}<button class="icon-button" data-unsubscribe="${podcast.id}" title="Unsubscribe from this podcast" aria-label="Unsubscribe from this podcast">${icon("remove")}</button></span></div>`
   ).join("");
   document.querySelectorAll(".podcast").forEach((element) => {
     element.onclick = () => selectPodcast(Number(element.dataset.id));
@@ -279,9 +325,32 @@ async function loadPodcasts() {
       event.stopPropagation();
       try {
         await App.MarkPodcastPlayed(Number(button.dataset.markPodcastPlayed));
+        state.selectedEpisodeIDs.clear();
         await loadPodcasts();
         if (state.podcast?.id === Number(button.dataset.markPodcastPlayed)) await selectPodcast(state.podcast.id);
         setStatus("All podcast episodes marked played", "success");
+      } catch (error) { showError(error); }
+    };
+  });
+  document.querySelectorAll("[data-mark-podcast-unplayed]").forEach((button) => {
+    button.onclick = async (event) => {
+      event.stopPropagation();
+      const podcastID = Number(button.dataset.markPodcastUnplayed);
+      if (!(await confirmAction("Mark every episode in this podcast unplayed and clear saved positions?"))) return;
+      try {
+        setStatus("Resetting podcast episodes…");
+        await App.MarkPodcastUnplayed(podcastID);
+        state.selectedEpisodeIDs.clear();
+        if (state.podcast?.id === podcastID) {
+          state.episodes.forEach((episode) => {
+            episode.isCompleted = false;
+            episode.positionSeconds = 0;
+          });
+          renderEpisodes();
+          bindEpisodeActions(podcastID);
+        }
+        await loadPodcasts();
+        setStatus("All podcast episodes marked unplayed", "success");
       } catch (error) { showError(error); }
     };
   });
@@ -359,19 +428,54 @@ async function selectPodcast(id) {
 
 $("#episode-search").addEventListener("input", (event) => {
   state.filters.search = event.target.value;
+  clearEpisodeSelection();
   renderEpisodes();
   bindEpisodeActions(state.podcast?.id);
 });
 $("#unplayed-only").addEventListener("change", (event) => {
   state.filters.showAll = event.target.checked;
+  clearEpisodeSelection();
   renderEpisodes();
   bindEpisodeActions(state.podcast?.id);
 });
 $("#episode-sort").addEventListener("change", (event) => {
   state.filters.sort = event.target.value;
+  clearEpisodeSelection();
   renderEpisodes();
   bindEpisodeActions(state.podcast?.id);
 });
+
+const applyBulkPlayedState = (episodeIDs, completed) => {
+  state.episodes.forEach((episode) => {
+    if (!episodeIDs.has(episode.id)) return;
+    episode.isCompleted = completed;
+    episode.positionSeconds = completed ? Math.max(0, episode.durationSeconds || 0) : 0;
+    if (completed) episode.isDownloaded = false;
+  });
+};
+const runBulkPlayedAction = async (completed) => {
+  const episodeIDs = new Set(state.selectedEpisodeIDs);
+  if (!episodeIDs.size) return;
+  const count = episodeIDs.size;
+  try {
+    setStatus(`Marking ${count} episode${count === 1 ? "" : "s"} ${completed ? "played" : "unplayed"}…`);
+    const ids = Array.from(episodeIDs);
+    if (completed) await App.MarkEpisodesPlayed(ids);
+    else await App.MarkEpisodesUnplayed(ids);
+    applyBulkPlayedState(episodeIDs, completed);
+    clearEpisodeSelection();
+    renderEpisodes();
+    bindEpisodeActions(state.podcast?.id);
+    await loadPodcasts();
+    setStatus(`${count} episode${count === 1 ? "" : "s"} marked ${completed ? "played" : "unplayed"}`, "success");
+  } catch (error) { showError(error); }
+};
+$("#mark-selected-played").onclick = () => runBulkPlayedAction(true);
+$("#mark-selected-unplayed").onclick = () => runBulkPlayedAction(false);
+$("#clear-selection").onclick = () => {
+  clearEpisodeSelection();
+  setStatus("Episode selection cleared");
+};
 
 async function play(id, position = 0, autoStart = true) {
   const episode = state.episodes.find((item) => item.id === id);

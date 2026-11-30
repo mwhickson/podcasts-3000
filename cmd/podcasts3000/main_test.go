@@ -24,7 +24,7 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if strings.Contains(source, "globalThis.go?.main?.App") {
 		t.Fatal("frontend binding still references the incorrect main.App namespace")
 	}
-	for _, method := range []string{"RefreshFeeds", "SetPodcastUserAgent", "CopyToClipboard"} {
+	for _, method := range []string{"RefreshFeeds", "SetPodcastUserAgent", "CopyToClipboard", "MarkPodcastUnplayed", "MarkEpisodesPlayed", "MarkEpisodesUnplayed"} {
 		if !strings.Contains(source, "export async function "+method) {
 			t.Fatalf("frontend binding is missing App.%s", method)
 		}
@@ -132,8 +132,20 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(app), `const restorePosition`) || !strings.Contains(string(app), `state.suppressProgress`) || !strings.Contains(string(app), `state.lastSavedPosition`) {
 		t.Fatal("frontend does not guard saved playback positions from premature progress writes")
 	}
-	if !strings.Contains(string(app), `episodeColumns`) || !strings.Contains(string(css), `--episode-columns`) {
-		t.Fatal("episode list does not use fixed aligned columns")
+	if !strings.Contains(string(index), `id="mark-selected-played"`) || !strings.Contains(string(index), `id="mark-selected-unplayed"`) || !strings.Contains(string(index), `id="clear-selection"`) {
+		t.Fatal("frontend is missing bulk played-state controls")
+	}
+	if !strings.Contains(string(app), `selectedEpisodeIDs`) || !strings.Contains(string(app), `data-select-episode`) || !strings.Contains(string(app), `select-all-episodes`) {
+		t.Fatal("frontend does not support selecting episodes with checkboxes")
+	}
+	if !strings.Contains(string(app), `App.MarkEpisodesPlayed`) || !strings.Contains(string(app), `App.MarkEpisodesUnplayed`) {
+		t.Fatal("frontend does not call bulk played-state bindings")
+	}
+	if !strings.Contains(string(app), `data-mark-podcast-unplayed`) || !strings.Contains(string(app), `App.MarkPodcastUnplayed`) {
+		t.Fatal("frontend is missing the reset-podcast-unplayed action")
+	}
+	if !strings.Contains(string(app), `episodeColumns`) || !strings.Contains(string(css), `--episode-columns: 18px`) {
+		t.Fatal("episode list does not use fixed aligned columns with a selection column")
 	}
 	if !strings.Contains(string(app), `class="podcast-description"`) || !strings.Contains(string(css), `.podcast-description[open]`) {
 		t.Fatal("podcast description is not available in an expandable accordion")

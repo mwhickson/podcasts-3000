@@ -146,6 +146,15 @@ func (a *App) SaveProgress(id int64, seconds int, completed bool) error {
 func (a *App) MarkPodcastPlayed(id int64) error {
 	return a.Store.MarkPodcastPlayed(context.Background(), id)
 }
+func (a *App) MarkPodcastUnplayed(id int64) error {
+	return a.Store.MarkPodcastUnplayed(context.Background(), id)
+}
+func (a *App) MarkEpisodesPlayed(episodeIDs []int64) error {
+	return a.Store.MarkEpisodesPlayed(context.Background(), episodeIDs)
+}
+func (a *App) MarkEpisodesUnplayed(episodeIDs []int64) error {
+	return a.Store.MarkEpisodesUnplayed(context.Background(), episodeIDs)
+}
 func (a *App) UpdateDuration(id int64, seconds int) error {
 	return a.Store.UpdateDuration(context.Background(), id, seconds)
 }

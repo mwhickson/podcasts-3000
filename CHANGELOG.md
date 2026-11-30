@@ -35,3 +35,5 @@
 - Fixed saved playback positions being overwritten with zero on startup and during the remote-to-local download handoff.
 - Silenced the WebKitGTK GC signal-handler override warning on Linux.
 - Reduced startup `SQLITE_BUSY` failures by applying busy timeout and foreign-key pragmas to every SQLite connection.
+- Added a per-podcast reset that marks every episode unplayed and clears its saved position.
+- Added episode checkboxes with select-all, clear-selection, and bulk mark-played/mark-unplayed actions. Bulk mark-played purges cached media for the selected episodes, matching the single-episode action.

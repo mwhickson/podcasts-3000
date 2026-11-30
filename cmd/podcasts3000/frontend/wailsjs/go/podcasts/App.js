@@ -47,6 +47,15 @@ export async function SaveProgress(episodeID, seconds, completed) {
 export async function MarkPodcastPlayed(podcastID) {
   return (await waitForBackend()).MarkPodcastPlayed(podcastID);
 }
+export async function MarkPodcastUnplayed(podcastID) {
+  return (await waitForBackend()).MarkPodcastUnplayed(podcastID);
+}
+export async function MarkEpisodesPlayed(episodeIDs) {
+  return (await waitForBackend()).MarkEpisodesPlayed(episodeIDs);
+}
+export async function MarkEpisodesUnplayed(episodeIDs) {
+  return (await waitForBackend()).MarkEpisodesUnplayed(episodeIDs);
+}
 export async function UpdateDuration(episodeID, seconds) {
   return (await waitForBackend()).UpdateDuration(episodeID, seconds);
 }
