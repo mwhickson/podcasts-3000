@@ -115,14 +115,6 @@ textarea { min-height: 48px; resize: vertical; }
 }
 .icon-button:hover { border-color: var(--border); background: var(--hover-bg); color: var(--text); }
 .icon-button.is-active { color: var(--accent); }
-.text-button {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-}
-.text-button:hover { color: var(--text); background: var(--hover-bg); }
-
 header {
   display: flex;
   flex: 0 0 auto;
@@ -392,8 +384,6 @@ h2 {
   background: var(--surface);
 }
 .episode-body p { margin: 3px 0 6px; color: var(--text); }
-.note-label { display: block; max-width: 520px; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
-.note-label textarea { margin-top: 2px; }
 
 .player {
   position: fixed;

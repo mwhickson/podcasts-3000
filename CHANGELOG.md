@@ -40,3 +40,4 @@
 - Fixed episode checkbox clicks being swallowed by the details summary so selecting an episode no longer expands its row.
 - Replaced the bulk played-state text buttons with compact icons matching the podcast list actions.
 - Improved light-theme contrast for the media player controls.
+- Removed the note editor UI from expanded episode rows; the `SaveNote` backend and binding remain available for a future return.

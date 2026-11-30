@@ -150,6 +150,12 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(app), `data-mark-podcast-unplayed`) || !strings.Contains(string(app), `App.MarkPodcastUnplayed`) {
 		t.Fatal("frontend is missing the reset-podcast-unplayed action")
 	}
+	if strings.Contains(string(app), `data-note`) || strings.Contains(string(app), `data-save-note`) || strings.Contains(string(css), `.note-label`) {
+		t.Fatal("frontend still exposes note-editing UI")
+	}
+	if !strings.Contains(source, "export async function SaveNote") {
+		t.Fatal("removing note UI must keep the SaveNote binding available")
+	}
 	if !strings.Contains(string(app), `episodeColumns`) || !strings.Contains(string(css), `--episode-columns: 18px`) {
 		t.Fatal("episode list does not use fixed aligned columns with a selection column")
 	}

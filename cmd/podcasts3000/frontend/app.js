@@ -23,7 +23,6 @@ const iconPaths = {
   purge: '<path d="M2.5 4h11M6 4V2.5h4V4M4.5 4l.7 9.5h5.6L11.5 4"/>',
   remove: '<path d="M4 4l8 8M12 4l-8 8"/>',
   play: '<path d="M5 3l8 5-8 5z"/>',
-  note: '<path d="M3 13l.8-3.5L10 3.3l2.7 2.7L6.5 12.2 3 13z"/>',
 };
 const icon = (name, active = false) => `<svg class="icon${active ? " is-active" : ""}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ""}</svg>`;
 const restorePosition = (audio, source, position, afterRestore) => {
@@ -154,7 +153,7 @@ const episodeColumns = `<div class="episode-columns"><span><input id="select-all
 const renderEpisodes = () => {
   const episodes = filteredEpisodes();
   $("#episodes").innerHTML = episodes.length ? episodeColumns + episodes.map((episode) =>
-    `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.selectedEpisodeIDs.has(episode.id) ? "selected" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary><label class="episode-select"><input type="checkbox" data-select-episode="${episode.id}" ${state.selectedEpisodeIDs.has(episode.id) ? "checked" : ""} aria-label="Select ${escapeHTML(episode.title)}"></label><span class="episode-title">${episode.isFavorite ? icon("favorite", true) + " " : ""}${escapeHTML(episode.title)}</span><span class="episode-date">${formatDate(episode.pubDate)}</span><span class="episode-duration">${formatDuration(episode.durationSeconds)}</span><span class="episode-actions"><button class="icon-button" data-play="${episode.id}" title="Play" aria-label="Play">${icon("play")}</button><button class="icon-button${episode.isCompleted ? " is-active" : ""}" data-played="${episode.id}" title="${episode.isCompleted ? "Mark unplayed" : "Mark played"}" aria-label="${episode.isCompleted ? "Mark unplayed" : "Mark played"}">${icon("played", episode.isCompleted)}</button><button class="icon-button${episode.isFavorite ? " is-active" : ""}" data-favorite="${episode.id}" title="${episode.isFavorite ? "Unstar" : "Star"}" aria-label="${episode.isFavorite ? "Unstar" : "Star"}">${icon("favorite", episode.isFavorite)}</button><button class="icon-button" data-copy-audio="${episode.id}" title="Copy audio URL" aria-label="Copy audio URL">${icon("copy")}</button>${episode.isDownloaded ? `<button class="icon-button" data-purge-episode="${episode.id}" title="Purge download" aria-label="Purge download">${icon("purge")}</button>` : ""}</span></summary><div class="episode-body"><p>${escapeHTML(episode.description)}</p><label class="note-label">Note<textarea data-note="${episode.id}" placeholder="Add a note">${escapeHTML(episode.notes)}</textarea></label><button class="text-button" data-save-note="${episode.id}">Save note</button></div></details>`
+    `<details class="episode ${episode.isCompleted ? "played" : ""} ${state.selectedEpisodeIDs.has(episode.id) ? "selected" : ""} ${state.episode?.id === episode.id ? "playing" : ""}" data-episode="${episode.id}"><summary><label class="episode-select"><input type="checkbox" data-select-episode="${episode.id}" ${state.selectedEpisodeIDs.has(episode.id) ? "checked" : ""} aria-label="Select ${escapeHTML(episode.title)}"></label><span class="episode-title">${episode.isFavorite ? icon("favorite", true) + " " : ""}${escapeHTML(episode.title)}</span><span class="episode-date">${formatDate(episode.pubDate)}</span><span class="episode-duration">${formatDuration(episode.durationSeconds)}</span><span class="episode-actions"><button class="icon-button" data-play="${episode.id}" title="Play" aria-label="Play">${icon("play")}</button><button class="icon-button${episode.isCompleted ? " is-active" : ""}" data-played="${episode.id}" title="${episode.isCompleted ? "Mark unplayed" : "Mark played"}" aria-label="${episode.isCompleted ? "Mark unplayed" : "Mark played"}">${icon("played", episode.isCompleted)}</button><button class="icon-button${episode.isFavorite ? " is-active" : ""}" data-favorite="${episode.id}" title="${episode.isFavorite ? "Unstar" : "Star"}" aria-label="${episode.isFavorite ? "Unstar" : "Star"}">${icon("favorite", episode.isFavorite)}</button><button class="icon-button" data-copy-audio="${episode.id}" title="Copy audio URL" aria-label="Copy audio URL">${icon("copy")}</button>${episode.isDownloaded ? `<button class="icon-button" data-purge-episode="${episode.id}" title="Purge download" aria-label="Purge download">${icon("purge")}</button>` : ""}</span></summary><div class="episode-body"><p>${escapeHTML(episode.description)}</p></div></details>`
   ).join("") : `<p class="muted">${state.episodes.length ? "No episodes match the current filters." : "No episodes found in this feed."}</p>`;
   updateSelectionUI();
 };
@@ -271,17 +270,6 @@ const bindEpisodeActions = (podcastID) => {
         renderEpisodes();
         bindEpisodeActions(podcastID);
         setStatus(episode.isCompleted ? "Episode marked played" : "Episode marked unplayed", "success");
-      } catch (error) { showError(error); }
-    };
-  });
-  document.querySelectorAll("[data-save-note]").forEach((button) => {
-    button.onclick = async (event) => {
-      event.stopPropagation();
-      const episodeID = Number(button.dataset.saveNote);
-      try {
-        await App.SaveNote(episodeID, document.querySelector(`[data-note="${episodeID}"]`).value);
-        setStatus("Note saved", "success");
-        await selectPodcast(podcastID);
       } catch (error) { showError(error); }
     };
   });

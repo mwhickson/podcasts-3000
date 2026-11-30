@@ -183,3 +183,8 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: Episode checkboxes still appeared unclickable; clicking the cell expanded the details row instead of selecting the episode.
 - Root Cause: The handler was bound to the `<input>`, so clicking the surrounding `<label>` produced a separate synthetic click on the checkbox; `preventDefault()` on that synthetic event did not prevent the original click's `<summary>` activation behavior.
 - Prevention Rule: Bind the click handler to the wrapping `<label>` and call `preventDefault()` plus `stopPropagation()` there, then flip the nested checkbox manually. This covers both direct checkbox clicks and label-area clicks with one event and suppresses label forwarding and summary toggling.
+
+## [2026-11-29] Note Editor Was Clutter Rather Than a Useful Control
+- Issue: The expanded episode note textarea did not fill its container, and the feature itself was judged not worth the row space.
+- Root Cause: `.note-label` capped the editor at 520px while the episode body was wider, so the control looked misaligned; the underlying persistence path was still worth retaining.
+- Prevention Rule: When an exposed control is rejected as clutter, remove its markup, event handlers, note-specific CSS, and unused icon paths, but leave the bound backend method and schema intact so the feature can return without migration or binding work.

@@ -82,3 +82,11 @@
 - Forced dark `color-scheme` on the native `<audio>` controls and added a border for definition; added a light-theme-only border to the now-playing button and strengthened its hover border.
 - Extended the embedded-frontend smoke test for the label-bound handler, compact icon controls, and player contrast rules.
 - Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and a graphical startup smoke test.
+
+## Notes UI removal
+
+- Read `SCARS.md` first and traced every note reference across the frontend, generated bindings, and embedded smoke assertions before editing.
+- Removed the note label, textarea, save button, their click handler, the unused note icon path, and the now-dead `.note-label` and `.text-button` styles.
+- Kept the `SaveNote` store method, Wails binding, and database column untouched so notes can return without schema or binding changes.
+- Extended the embedded-frontend smoke test to assert the note UI is absent while the `SaveNote` binding remains.
+- Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and a graphical startup smoke test.
