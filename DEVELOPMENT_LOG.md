@@ -27,3 +27,14 @@
 - Added episode metadata display and mark played/unplayed controls integrated with the unplayed filter.
 - Added `itunes:duration` parsing and persistence of confirmed audio durations during playback.
 - Adjusted startup playback restoration to select and seek without auto-starting audio.
+
+## 2026-11-29
+
+- Read `SCARS.md` before implementation and preserved the pure-Go SQLite, explicit User-Agent, and `.part`-to-final handoff constraints.
+- Added a thread-safe download-completion listener to `Store` and emitted a Wails event from `App.Startup` when a cached download commits.
+- Made iTunes search endpoint injection explicit for deterministic tests without changing the production URL.
+- Expanded Go tests across database pragmas, downloads, range requests, purge scopes, completion cleanup, feed refresh, Atom parsing, OPML nesting, and the bound frontend contract.
+- Fixed Atom root title/subtitle extraction and added an unpadded RFC-822 date layout after new tests exposed both gaps.
+- Wired the previously inert settings dialog to `SetPodcastUserAgent`, added per-feed refresh, and added clipboard bindings for feed and enclosure URLs.
+- Added frontend handling for `podcasts:download-complete` to switch from the remote enclosure to the loopback media URL while preserving position and play state.
+- Verified with `go test ./...`, `go vet ./...`, and `make runtime-test` before committing each increment.

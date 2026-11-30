@@ -22,3 +22,7 @@
 - Added episode publication dates, durations, and played-state controls.
 - Populate episode durations from `itunes:duration` and confirm them from playback metadata.
 - Prevent startup playback restoration from automatically starting audio.
+- Added focused tests for downloads, range serving, cache purge scopes, playback completion, feed refresh, Atom parsing, date and duration parsing, OPML nesting, iTunes search, and SQLite pragmas.
+- Added a download-complete event so remote playback switches to the cached file without losing position or play state.
+- Wired the podcast settings dialog for per-podcast User-Agent overrides and added per-feed refresh plus clipboard copy actions for feed and audio enclosure URLs.
+- Fixed Atom root title and subtitle parsing and support for RFC-822 dates with unpadded days.

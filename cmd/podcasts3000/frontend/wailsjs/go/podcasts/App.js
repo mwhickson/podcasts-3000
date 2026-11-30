@@ -29,6 +29,15 @@ export async function Subscribe(feedURL) {
 export async function RefreshAllFeeds() {
   return (await waitForBackend()).RefreshAllFeeds();
 }
+export async function RefreshFeeds(podcastID) {
+  return (await waitForBackend()).RefreshFeeds(podcastID);
+}
+export async function SetPodcastUserAgent(podcastID, userAgent) {
+  return (await waitForBackend()).SetPodcastUserAgent(podcastID, userAgent);
+}
+export async function CopyToClipboard(text) {
+  return (await waitForBackend()).CopyToClipboard(text);
+}
 export async function GetAudioSource(episodeID) {
   return (await waitForBackend()).GetAudioSource(episodeID);
 }

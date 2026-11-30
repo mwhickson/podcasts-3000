@@ -171,6 +171,19 @@ details .button-row { margin-top: .75rem; }
 .artwork-placeholder { display: grid; place-items: center; font-size: 2rem; color: #9eabb8; }
 .eyebrow { margin: 0 0 .2rem; color: #8d99a6; font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
 h2 { margin: 0; font-size: 1.45rem; }
+.active-podcast-actions { margin-left: auto; }
+dialog {
+  width: min(460px, calc(100vw - 2rem));
+  border: 1px solid #3a4149;
+  border-radius: 10px;
+  padding: 1.25rem;
+  background: #171b20;
+  color: inherit;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+dialog h2 { margin-bottom: .5rem; font-size: 1.2rem; }
+dialog label { display: grid; gap: .35rem; margin: .75rem 0 1rem; }
+dialog .button-row { justify-content: flex-end; }
 
 .episode {
   margin-bottom: .85rem;

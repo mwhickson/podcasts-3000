@@ -24,6 +24,11 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if strings.Contains(source, "globalThis.go?.main?.App") {
 		t.Fatal("frontend binding still references the incorrect main.App namespace")
 	}
+	for _, method := range []string{"RefreshFeeds", "SetPodcastUserAgent", "CopyToClipboard"} {
+		if !strings.Contains(source, "export async function "+method) {
+			t.Fatalf("frontend binding is missing App.%s", method)
+		}
+	}
 	if !strings.Contains(string(index), `id="close-search"`) || !strings.Contains(string(index), `id="search-view"`) {
 		t.Fatal("frontend is missing isolated search view controls")
 	}
@@ -41,6 +46,9 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	}
 	if !strings.Contains(string(index), `id="import-opml"`) || !strings.Contains(string(index), `id="export-opml"`) {
 		t.Fatal("frontend is missing OPML controls")
+	}
+	if !strings.Contains(string(index), `id="settings"`) || !strings.Contains(string(index), `id="custom-ua"`) || !strings.Contains(string(index), `id="copy-feed-url"`) || !strings.Contains(string(index), `id="save-settings"`) {
+		t.Fatal("frontend is missing wired podcast settings controls")
 	}
 	app, err = frontend.ReadFile("frontend/app.js")
 	if err != nil {
@@ -89,5 +97,20 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	}
 	if !strings.Contains(string(app), `if (!(await confirmAction("Unsubscribe and remove all downloaded episodes for this podcast?"))) return;`) {
 		t.Fatal("unsubscribe action does not gate deletion on native confirmation")
+	}
+	if !strings.Contains(string(app), `data-refresh-podcast`) || !strings.Contains(string(app), `App.RefreshFeeds`) {
+		t.Fatal("frontend is missing the per-feed refresh action")
+	}
+	if !strings.Contains(string(app), `data-settings-podcast`) || !strings.Contains(string(app), `App.SetPodcastUserAgent`) {
+		t.Fatal("frontend is missing the podcast settings action")
+	}
+	if !strings.Contains(string(app), `data-copy-audio`) || !strings.Contains(string(app), `App.CopyToClipboard`) {
+		t.Fatal("frontend is missing clipboard URL actions")
+	}
+	if !strings.Contains(string(app), `podcasts:download-complete`) || !strings.Contains(string(app), `Switched to local copy`) {
+		t.Fatal("frontend does not handle completed-download handoff")
+	}
+	if !strings.Contains(string(app), `state.audioSource !== source`) {
+		t.Fatal("frontend does not guard against stale metadata position restores")
 	}
 }

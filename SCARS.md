@@ -138,3 +138,13 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: The new range-serving test expected bytes 3-6 from `bytes=2-5` against `01234567`.
 - Root Cause: HTTP byte ranges are inclusive and zero-indexed, so `2-5` selects `2345`, not `3456`.
 - Prevention Rule: When asserting range responses, write the source as `01234567` and verify the inclusive zero-based slice explicitly instead of mentally shifting indices.
+
+## [2026-11-29] Unwired Podcast Settings Dialog
+- Issue: `index.html` contained a settings dialog and User-Agent input, but no frontend code opened it, populated it, or called the existing `SetPodcastUserAgent` binding.
+- Root Cause: An earlier UI increment added markup without matching generated-binding exports and event handlers, and the embedded-assets smoke test only checked that markup existed.
+- Prevention Rule: Every interactive element must have a wired handler and a matching embedded-assets assertion. When adding a bound Go method, update the generated frontend wrapper and assert both the wrapper export and its call site.
+
+## [2026-11-29] Stale loadedmetadata Position Restore
+- Issue: A pending `loadedmetadata` listener from playback startup could fire after a local-cache handoff and reset the playhead to the original saved position.
+- Root Cause: Both startup and handoff restored their own captured positions without checking that the audio source was still the one they expected.
+- Prevention Rule: Guard position restoration with the expected source URL so metadata events from superseded audio sources are ignored.
