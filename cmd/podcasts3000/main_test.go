@@ -38,6 +38,9 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(index), `id="active-podcast"`) || !strings.Contains(string(index), `class="player"`) || !strings.Contains(string(index), `id="status-bar"`) {
 		t.Fatal("frontend is missing artwork header, player, or status regions")
 	}
+	if !strings.Contains(string(index), `<footer id="window-footer">`) {
+		t.Fatal("frontend is missing an in-flow window footer container")
+	}
 	if !strings.Contains(string(index), `id="episode-toolbar"`) || !strings.Contains(string(index), `id="unplayed-only"`) || !strings.Contains(string(index), `id="episode-sort"`) {
 		t.Fatal("frontend is missing episode filtering and sorting toolbar controls")
 	}
@@ -59,6 +62,15 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	}
 	if !strings.Contains(string(css), `:root[data-theme="dark"]`) || !strings.Contains(string(css), "--accent") {
 		t.Fatal("frontend stylesheet does not define light and dark theme variables")
+	}
+	if !strings.Contains(string(css), `#window-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;`) {
+		t.Fatal("window footer is not a normal-flow sibling of the main panes")
+	}
+	if strings.Contains(string(css), `72px`) || strings.Contains(string(css), `bottom: 24px`) || strings.Contains(string(css), `position: fixed`) {
+		t.Fatal("frontend still reserves space for fixed footer overlays")
 	}
 	app, err = frontend.ReadFile("frontend/app.js")
 	if err != nil {

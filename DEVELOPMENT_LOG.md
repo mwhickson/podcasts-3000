@@ -90,3 +90,11 @@
 - Kept the `SaveNote` store method, Wails binding, and database column untouched so notes can return without schema or binding changes.
 - Extended the embedded-frontend smoke test to assert the note UI is absent while the `SaveNote` binding remains.
 - Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and a graphical startup smoke test.
+
+## In-flow window footer
+
+- Read `SCARS.md` first and traced the reported clipped content to `position: fixed` on the player and status bar, compensated for by 72px of bottom padding on the episode pane.
+- Wrapped the player and status bar in a single `<footer id="window-footer">` sibling after `<main>`, removed both fixed-position rules, and gave the wrapper `flex: 0 0 auto` so the layout reserves its real height.
+- Removed the hardcoded 72px bottom padding from the desktop and mobile `.content` rules; the podcast and episode panes now scroll within the space left by the footer.
+- Extended the embedded-frontend smoke test to assert the footer container exists, is an in-flow flex sibling, and that no fixed-overlay padding remains.
+- Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and a graphical startup smoke test.

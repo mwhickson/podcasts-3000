@@ -188,3 +188,13 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: The expanded episode note textarea did not fill its container, and the feature itself was judged not worth the row space.
 - Root Cause: `.note-label` capped the editor at 520px while the episode body was wider, so the control looked misaligned; the underlying persistence path was still worth retaining.
 - Prevention Rule: When an exposed control is rejected as clutter, remove its markup, event handlers, note-specific CSS, and unused icon paths, but leave the bound backend method and schema intact so the feature can return without migration or binding work.
+
+## [2026-11-29] Fixed Footer Required a Padding Hack
+- Issue: The player and status bar were `position: fixed`, so the podcast and episode panes filled the whole viewport underneath them and needed 72px of bottom padding to avoid being covered; content taller than the guess was still clipped.
+- Root Cause: Fixed-position elements are removed from the body's flex column, so the main region could not reserve their height automatically.
+- Prevention Rule: Place persistent window chrome in a normal-flow container as a sibling of the main panes with `flex: 0 0 auto`, let each pane own its own scrolling, and never reserve space with hardcoded padding for overlays whose height can change.
+
+## [2026-11-29] Smoke Assertion Before Fixture Declaration
+- Issue: `go test ./...` failed to compile after adding stylesheet assertions ahead of the `css` fixture read in `main_test.go`.
+- Root Cause: Embedded fixtures are read partway through the test function, so assertions inserted at an earlier index check referenced an undeclared variable.
+- Prevention Rule: Read all embedded fixtures near the top of the smoke test, or place new assertions after the fixture they use is declared, then run `go test ./...` before continuing.

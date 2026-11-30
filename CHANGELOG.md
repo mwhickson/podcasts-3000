@@ -41,3 +41,4 @@
 - Replaced the bulk played-state text buttons with compact icons matching the podcast list actions.
 - Improved light-theme contrast for the media player controls.
 - Removed the note editor UI from expanded episode rows; the `SaveNote` backend and binding remain available for a future return.
+- Replaced the fixed player and status-bar overlays with an in-flow window footer container, removing the bottom-padding workaround and uncovering clipped list content.
