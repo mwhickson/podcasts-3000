@@ -198,3 +198,18 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: `go test ./...` failed to compile after adding stylesheet assertions ahead of the `css` fixture read in `main_test.go`.
 - Root Cause: Embedded fixtures are read partway through the test function, so assertions inserted at an earlier index check referenced an undeclared variable.
 - Prevention Rule: Read all embedded fixtures near the top of the smoke test, or place new assertions after the fixture they use is declared, then run `go test ./...` before continuing.
+
+## [2026-12-05] Theme Preference Lost Across Restarts
+- Issue: Selecting dark mode in the application still reopened in light mode on Windows 11 when the operating system used a mixed light/dark configuration.
+- Root Cause: The only durable copy of the preference was webview `localStorage`, which can be unavailable, partitioned, or reset independently of the SQLite data directory, so startup silently fell back to `prefers-color-scheme`.
+- Prevention Rule: Persist explicit user preferences in the SQLite `preferences` table, expose a bound getter and setter, and apply a valid stored value after the local/system theme bootstrap so it always overrides the system default.
+
+## [2026-12-05] Episode Checkbox Double Toggle
+- Issue: Individual episode checkboxes still appeared unclickable even after moving the handler to the wrapping label; select-all worked.
+- Root Cause: For a direct checkbox click the browser toggles the native checked state before the click event reaches the label, and the handler then inverted it again, returning it to the original value.
+- Prevention Rule: Let the native `change` event own checkbox state. In the label click handler, return immediately when `event.target` is the checkbox, and only forward label-area clicks with `preventDefault()`, `stopPropagation()`, and a synthetic `checkbox.click()`.
+
+## [2026-12-05] iTunes Search Lacks Descriptions
+- Issue: Search results could show only the podcast title because the iTunes Search API did not include `collectionDescription`, even though it supplied a release date and feed URL.
+- Root Cause: The search endpoint returns catalog metadata but omits podcast descriptions, which live in the RSS feed rather than the lookup payload.
+- Prevention Rule: Show the metadata present in search results immediately, and fetch and parse the feed on demand for descriptions and authoritative latest-episode dates instead of issuing one feed request per result.

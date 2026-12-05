@@ -42,6 +42,10 @@ CREATE TABLE IF NOT EXISTS favorites (
     notes TEXT,
     FOREIGN KEY (episode_id) REFERENCES episodes(id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS preferences (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_episodes_podcast_id ON episodes(podcast_id);
 CREATE INDEX IF NOT EXISTS idx_episodes_pub_date ON episodes(pub_date DESC);
 `

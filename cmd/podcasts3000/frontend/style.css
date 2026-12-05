@@ -187,15 +187,35 @@ aside {
   border-bottom: 1px solid var(--border);
 }
 .search-result {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.search-result-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  min-height: 30px;
-  padding: 2px 4px;
-  border-bottom: 1px solid var(--border);
+  min-height: 26px;
 }
-.search-result strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.search-result strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.search-result-meta {
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-result-details { margin: 2px 0 1px; }
+.search-result-details summary { color: var(--muted); cursor: pointer; font-size: 11px; }
+.search-result-body { padding: 2px 0 4px 8px; }
+.search-result-description {
+  margin: 3px 0;
+  max-height: 12rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
 
 .podcast {
   display: grid;

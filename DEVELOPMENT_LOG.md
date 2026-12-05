@@ -98,3 +98,14 @@
 - Removed the hardcoded 72px bottom padding from the desktop and mobile `.content` rules; the podcast and episode panes now scroll within the space left by the footer.
 - Extended the embedded-frontend smoke test to assert the footer container exists, is an in-flow flex sibling, and that no fixed-overlay padding remains.
 - Verified with `go test ./...`, `go vet ./...`, `make runtime-test`, and a graphical startup smoke test.
+
+## 2026-12-05 Theme, checkbox, and search-detail hardening
+
+- Read `SCARS.md` first and preserved the native-dialog, playback-restoration, theme, and episode-selection constraints.
+- Moved theme persistence from webview localStorage alone into a SQLite `preferences` table, exposed `GetTheme` and `SetTheme` bindings, validated stored values, and made the explicit backend preference win over the system preference at startup.
+- Kept localStorage as a fast first-paint cache with safe failure handling, but stopped persisting system-derived fallback values so an unset preference still follows the operating system on later launches.
+- Reproduced the individual-checkbox failure in a browser harness: a native checkbox toggles before the click event runs, so the existing handler's manual flip cancelled the click.
+- Reworked episode selection so the native `change` event owns state, direct checkbox clicks pass through untouched, and clicks on the surrounding label are forwarded with `preventDefault` plus `stopPropagation` before a synthetic checkbox click.
+- Added iTunes result metadata decoding for artist, genre, episode count, and release date, plus an on-demand `FeedDetails` binding that fetches the feed description and latest episode date only when a result is expanded.
+- Added Go tests for theme persistence and validation, iTunes metadata decoding, feed-detail fetching, and invalid detail URLs, plus embedded-frontend assertions for the new bindings and handlers.
+- Verified with `go test ./...`, `go vet ./...`, a browser harness for direct, label-area, and keyboard checkbox toggles, and `git diff --check`.

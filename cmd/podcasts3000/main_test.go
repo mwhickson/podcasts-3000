@@ -24,7 +24,7 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if strings.Contains(source, "globalThis.go?.main?.App") {
 		t.Fatal("frontend binding still references the incorrect main.App namespace")
 	}
-	for _, method := range []string{"RefreshFeeds", "SetPodcastUserAgent", "CopyToClipboard", "MarkPodcastUnplayed", "MarkEpisodesPlayed", "MarkEpisodesUnplayed"} {
+	for _, method := range []string{"RefreshFeeds", "SetPodcastUserAgent", "CopyToClipboard", "MarkPodcastUnplayed", "MarkEpisodesPlayed", "MarkEpisodesUnplayed", "FeedDetails", "GetTheme", "SetTheme"} {
 		if !strings.Contains(source, "export async function "+method) {
 			t.Fatalf("frontend binding is missing App.%s", method)
 		}
@@ -138,8 +138,8 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	if !strings.Contains(string(app), `const iconPaths`) || !strings.Contains(string(app), `icon-button`) {
 		t.Fatal("frontend does not use compact icon actions")
 	}
-	if !strings.Contains(string(app), `const applyTheme`) || !strings.Contains(string(app), `podcasts3000.theme`) {
-		t.Fatal("frontend does not persist the selected theme")
+	if !strings.Contains(string(app), `const applyTheme`) || !strings.Contains(string(app), `podcasts3000.theme`) || !strings.Contains(string(app), `App.GetTheme`) || !strings.Contains(string(app), `App.SetTheme`) {
+		t.Fatal("frontend does not persist the selected theme through the backend")
 	}
 	if !strings.Contains(string(app), `const restorePosition`) || !strings.Contains(string(app), `state.suppressProgress`) || !strings.Contains(string(app), `state.lastSavedPosition`) {
 		t.Fatal("frontend does not guard saved playback positions from premature progress writes")
@@ -152,6 +152,12 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	}
 	if !strings.Contains(string(app), `querySelectorAll(".episode-select")`) {
 		t.Fatal("episode checkbox clicks are not handled on the label, so summary toggles can swallow them")
+	}
+	if !strings.Contains(string(app), `checkbox.onchange`) || !strings.Contains(string(app), `event.target === checkbox`) || !strings.Contains(string(app), `checkbox.click()`) {
+		t.Fatal("episode checkboxes do not use native change events and label activation forwarding")
+	}
+	if strings.Contains(string(app), `checkbox.checked = !checkbox.checked`) {
+		t.Fatal("episode checkbox handler still flips the native checked state a second time")
 	}
 	if !strings.Contains(string(css), `color-scheme: dark`) || !strings.Contains(string(css), `:root:not([data-theme="dark"]) .now-playing`) {
 		t.Fatal("media player controls do not have improved light-theme contrast")
@@ -179,6 +185,12 @@ func TestEmbeddedFrontendUsesBoundPackageNamespace(t *testing.T) {
 	}
 	if !strings.Contains(string(css), `font: 14px/1.4`) || !strings.Contains(string(css), `.episode-toolbar select`) {
 		t.Fatal("frontend does not use the larger desktop font and compact sort control")
+	}
+	if !strings.Contains(string(app), `App.FeedDetails`) || !strings.Contains(string(app), `search-result-details`) || !strings.Contains(string(app), `searchDetailHTML`) {
+		t.Fatal("iTunes search results do not expose expandable feed details")
+	}
+	if !strings.Contains(string(css), `.search-result-description`) || !strings.Contains(string(css), `.search-result-details summary`) {
+		t.Fatal("iTunes search result details are not styled")
 	}
 }
 

@@ -83,20 +83,47 @@ const copyText = async (text, label) => {
     setStatus(`${label} copied to clipboard`, "success");
   } catch (error) { showError(error); }
 };
-const applyTheme = (theme) => {
+const validTheme = (theme) => theme === "light" || theme === "dark";
+const storedTheme = () => {
+  try {
+    return localStorage.getItem("podcasts3000.theme");
+  } catch (error) {
+    console.warn("Local theme storage is unavailable.", error);
+    return "";
+  }
+};
+const systemTheme = () => globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+const applyTheme = (theme, persist = false) => {
   const next = theme === "light" ? "dark" : "light";
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem("podcasts3000.theme", theme);
+  if (persist) {
+    try {
+      localStorage.setItem("podcasts3000.theme", theme);
+    } catch (error) {
+      console.warn("Local theme storage is unavailable.", error);
+    }
+  }
   $("#theme-toggle").textContent = next === "dark" ? "Dark" : "Light";
   $("#theme-toggle").title = `Switch to ${next} theme`;
 };
-const initializeTheme = () => {
-  const saved = localStorage.getItem("podcasts3000.theme");
-  const systemDark = globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  applyTheme(saved === "light" || saved === "dark" ? saved : systemDark ? "dark" : "light");
+const initializeTheme = async () => {
+  const localTheme = storedTheme();
+  applyTheme(validTheme(localTheme) ? localTheme : systemTheme());
+  try {
+    const persistedTheme = await App.GetTheme();
+    if (validTheme(persistedTheme)) {
+      applyTheme(persistedTheme);
+    } else if (validTheme(localTheme)) {
+      await App.SetTheme(localTheme);
+    }
+  } catch (error) {
+    console.warn("Saved theme preference is unavailable.", error);
+  }
 };
 $("#theme-toggle").onclick = () => {
-  applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+  const theme = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  applyTheme(theme, true);
+  App.SetTheme(theme).catch(showError);
 };
 const resetEpisodeFilters = () => {
   state.filters = { search: "", showAll: false, sort: "pub-desc" };
@@ -210,17 +237,24 @@ const bindEpisodeActions = (podcastID) => {
     button.onclick = (event) => event.stopPropagation();
   });
   document.querySelectorAll(".episode-select").forEach((label) => {
-    label.onclick = (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const checkbox = label.querySelector("input[data-select-episode]");
-      if (!checkbox) return;
-      checkbox.checked = !checkbox.checked;
+    const checkbox = label.querySelector("input[data-select-episode]");
+    if (!checkbox) return;
+    const syncSelection = () => {
       const episodeID = Number(checkbox.dataset.selectEpisode);
       if (checkbox.checked) state.selectedEpisodeIDs.add(episodeID);
       else state.selectedEpisodeIDs.delete(episodeID);
       label.closest(".episode")?.classList.toggle("selected", checkbox.checked);
       updateSelectionUI();
+    };
+    checkbox.onchange = syncSelection;
+    label.onclick = (event) => {
+      // A direct checkbox click already toggles natively and fires change.
+      // Only clicks on the surrounding label need to be forwarded manually.
+      if (event.target === checkbox) return;
+      event.preventDefault();
+      event.stopPropagation();
+      checkbox.click();
+      syncSelection();
     };
   });
   const selectAll = $("#select-all-episodes");
@@ -554,6 +588,21 @@ $("#purge-all").onclick = async () => {
     setStatus("All downloads purged", "success");
   } catch (error) { showError(error); }
 };
+const searchMeta = (result) => {
+  const parts = [];
+  if (result.artistName) parts.push(escapeHTML(result.artistName));
+  if (result.primaryGenre) parts.push(escapeHTML(result.primaryGenre));
+  if (result.trackCount) parts.push(`${result.trackCount} episode${result.trackCount === 1 ? "" : "s"}`);
+  if (result.releaseDate) parts.push(`Last updated ${formatDate(result.releaseDate)}`);
+  return parts.join(" · ");
+};
+const searchDetailHTML = (result) => {
+  const description = result.description
+    ? `<p class="search-result-description">${escapeHTML(result.description)}</p>`
+    : `<p class="muted">No description available.</p>`;
+  const updated = result.releaseDate ? `Last updated ${formatDate(result.releaseDate)}` : "Last updated date unknown";
+  return `${description}<p class="search-result-meta">${updated}</p>`;
+};
 $("#itunes-search").onsubmit = async (event) => {
   event.preventDefault();
   try {
@@ -561,19 +610,41 @@ $("#itunes-search").onsubmit = async (event) => {
     const results = await App.SearchITunes($("#search-query").value);
     $("#search-view").hidden = false;
     $("#podcasts").hidden = true;
-    $("#search-results").innerHTML = results.length ? results.map((result) =>
-      `<div class="search-result"><strong>${escapeHTML(result.title)}</strong><button data-search-feed="${escapeHTML(result.feedUrl)}">Subscribe</button></div>`
-    ).join("") : `<p class="muted">No podcasts found.</p>`;
-    document.querySelectorAll("[data-search-feed]").forEach((button) => {
+    $("#search-results").innerHTML = results.length ? results.map((result, index) => {
+      const meta = searchMeta(result);
+      return `<div class="search-result" data-search-result="${index}"><div class="search-result-header"><strong>${escapeHTML(result.title)}</strong><button data-search-subscribe="${index}">Subscribe</button></div>${meta ? `<p class="search-result-meta">${meta}</p>` : ""}<details class="search-result-details" data-search-details="${index}"><summary>Description and last update</summary><div class="search-result-body"><p class="muted">Loading details…</p></div></details></div>`;
+    }).join("") : `<p class="muted">No podcasts found.</p>`;
+    document.querySelectorAll("[data-search-subscribe]").forEach((button) => {
       button.onclick = async () => {
+        const result = results[Number(button.dataset.searchSubscribe)];
+        if (!result) return;
         try {
           setStatus("Subscribing and retrieving episodes…");
-          await App.Subscribe(button.dataset.searchFeed);
+          await App.Subscribe(result.feedUrl);
           $("#search-results").replaceChildren();
           await loadPodcasts();
           setStatus("Podcast subscribed", "success");
         } catch (error) { showError(error); }
       };
+    });
+    document.querySelectorAll("[data-search-details]").forEach((details) => {
+      details.addEventListener("toggle", async () => {
+        if (!details.open || details.dataset.loaded === "true" || details.dataset.loading === "true") return;
+        const result = results[Number(details.dataset.searchDetails)];
+        const body = details.querySelector(".search-result-body");
+        if (!result || !body) return;
+        details.dataset.loading = "true";
+        body.innerHTML = `<p class="muted">Loading details…</p>`;
+        try {
+          const feedDetails = await App.FeedDetails(result.feedUrl);
+          details.dataset.loaded = "true";
+          body.innerHTML = searchDetailHTML(feedDetails);
+        } catch (error) {
+          body.innerHTML = `<p class="muted">Unable to load details: ${escapeHTML(messageText(error))}</p>`;
+        } finally {
+          details.dataset.loading = "false";
+        }
+      });
     });
     setStatus(`${results.length} search result${results.length === 1 ? "" : "s"} found`, "success");
   } catch (error) { showError(error); }

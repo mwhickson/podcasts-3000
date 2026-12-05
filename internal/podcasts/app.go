@@ -12,7 +12,10 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const downloadCompleteEvent = "podcasts:download-complete"
+const (
+	downloadCompleteEvent = "podcasts:download-complete"
+	themePreferenceKey    = "theme"
+)
 
 var itunesSearchEndpoint = "https://itunes.apple.com/search"
 
@@ -171,6 +174,32 @@ func (a *App) SearchITunes(query string) ([]SearchResult, error) {
 	return searchITunes(context.Background(), itunesSearchEndpoint, query)
 }
 
+func (a *App) FeedDetails(feedURL string) (SearchResult, error) {
+	return a.Store.FeedDetails(context.Background(), feedURL)
+}
+
+func (a *App) GetTheme() (string, error) {
+	theme, err := a.Store.GetPreference(context.Background(), themePreferenceKey)
+	if err != nil {
+		return "", err
+	}
+	if !validTheme(theme) {
+		return "", nil
+	}
+	return theme, nil
+}
+
+func (a *App) SetTheme(theme string) error {
+	if !validTheme(theme) {
+		return fmt.Errorf("invalid theme %q", theme)
+	}
+	return a.Store.SetPreference(context.Background(), themePreferenceKey, theme)
+}
+
+func validTheme(theme string) bool {
+	return theme == "light" || theme == "dark"
+}
+
 func searchITunes(ctx context.Context, endpoint, query string) ([]SearchResult, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, fmt.Errorf("search query cannot be empty")
@@ -191,10 +220,14 @@ func searchITunes(ctx context.Context, endpoint, query string) ([]SearchResult, 
 	}
 	var result struct {
 		Results []struct {
-			FeedURL     string `json:"feedUrl"`
-			Collection  string `json:"collectionName"`
-			Description string `json:"collectionDescription"`
-			Artwork     string `json:"artworkUrl600"`
+			FeedURL      string `json:"feedUrl"`
+			Collection   string `json:"collectionName"`
+			Description  string `json:"collectionDescription"`
+			Artwork      string `json:"artworkUrl600"`
+			Artist       string `json:"artistName"`
+			PrimaryGenre string `json:"primaryGenreName"`
+			TrackCount   int    `json:"trackCount"`
+			ReleaseDate  string `json:"releaseDate"`
 		} `json:"results"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&result); err != nil {
@@ -205,7 +238,17 @@ func searchITunes(ctx context.Context, endpoint, query string) ([]SearchResult, 
 		if item.FeedURL == "" {
 			continue
 		}
-		results = append(results, SearchResult{FeedURL: item.FeedURL, Title: item.Collection, Description: item.Description, ArtworkURL: item.Artwork})
+		searchResult := SearchResult{
+			FeedURL:      item.FeedURL,
+			Title:        item.Collection,
+			Description:  item.Description,
+			ArtworkURL:   item.Artwork,
+			ArtistName:   item.Artist,
+			PrimaryGenre: item.PrimaryGenre,
+			TrackCount:   item.TrackCount,
+			ReleaseDate:  parseDate(item.ReleaseDate),
+		}
+		results = append(results, searchResult)
 	}
 	return results, nil
 }

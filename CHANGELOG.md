@@ -42,3 +42,6 @@
 - Improved light-theme contrast for the media player controls.
 - Removed the note editor UI from expanded episode rows; the `SaveNote` backend and binding remain available for a future return.
 - Replaced the fixed player and status-bar overlays with an in-flow window footer container, removing the bottom-padding workaround and uncovering clipped list content.
+- Persisted the selected theme in SQLite so an explicit light or dark preference overrides the operating system and survives webview storage resets.
+- Fixed individual episode checkboxes by letting the native change event own selection state instead of double-toggling the checkbox in the click handler.
+- Added expandable iTunes search results that load the feed description and latest episode date on demand.

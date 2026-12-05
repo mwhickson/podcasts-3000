@@ -36,8 +36,12 @@ type Episode struct {
 }
 
 type SearchResult struct {
-	FeedURL     string `json:"feedUrl,omitempty"`
-	Title       string `json:"title,omitempty"`
-	Description string `json:"description,omitempty"`
-	ArtworkURL  string `json:"artworkUrl,omitempty"`
+	FeedURL      string     `json:"feedUrl,omitempty"`
+	Title        string     `json:"title,omitempty"`
+	Description  string     `json:"description,omitempty"`
+	ArtworkURL   string     `json:"artworkUrl,omitempty"`
+	ArtistName   string     `json:"artistName,omitempty"`
+	PrimaryGenre string     `json:"primaryGenre,omitempty"`
+	TrackCount   int        `json:"trackCount,omitempty"`
+	ReleaseDate  *time.Time `json:"releaseDate,omitempty"`
 }

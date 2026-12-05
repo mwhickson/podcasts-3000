@@ -18,6 +18,46 @@ func TestParseFeed(t *testing.T) {
 	}
 }
 
+func TestFeedDetailsFetchesDescriptionAndLatestEpisodeDate(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("User-Agent"); got != DefaultUserAgent {
+			t.Errorf("User-Agent = %q, want %q", got, DefaultUserAgent)
+		}
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = w.Write([]byte(`<rss><channel><title>Details podcast</title><description><![CDATA[<p>A &amp; B details</p>]]></description><item><guid>old</guid><title>Old</title><pubDate>Mon, 02 Jan 2023 15:04:05 +0000</pubDate><enclosure url="https://example.test/old.mp3"/></item><item><guid>new</guid><title>New</title><pubDate>Wed, 05 Jun 2024 09:08:07 +0000</pubDate><enclosure url="https://example.test/new.mp3"/></item></channel></rss>`))
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "podcasts.db"), filepath.Join(dir, "media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	details, err := store.FeedDetails(context.Background(), server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if details.Title != "Details podcast" || details.Description != "A & B details" || details.FeedURL != server.URL {
+		t.Fatalf("feed details = %#v", details)
+	}
+	if details.ReleaseDate == nil || details.ReleaseDate.Format("2006-01-02") != "2024-06-05" {
+		t.Fatalf("release date = %v, want 2024-06-05", details.ReleaseDate)
+	}
+}
+
+func TestFeedDetailsRejectsInvalidURL(t *testing.T) {
+	dir := t.TempDir()
+	store, err := OpenStore(filepath.Join(dir, "podcasts.db"), filepath.Join(dir, "media"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if _, err = store.FeedDetails(context.Background(), "not a feed url"); err == nil {
+		t.Fatal("invalid feed URL was accepted")
+	}
+}
+
 func TestHTMLToTextPreservesContentWithoutMarkup(t *testing.T) {
 	got := htmlToText(`<div>Hello <strong>world</strong><br>5 &lt; 6</div>`)
 	if got != "Hello world\n5 < 6" {

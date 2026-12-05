@@ -156,6 +156,12 @@ CREATE TABLE IF NOT EXISTS favorites (
     FOREIGN KEY (episode_id) REFERENCES episodes(id) ON DELETE CASCADE
 );
 
+-- Application Preferences
+CREATE TABLE IF NOT EXISTS preferences (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 -- Indexes for frequent queries
 CREATE INDEX IF NOT EXISTS idx_episodes_podcast_id ON episodes(podcast_id);
 CREATE INDEX IF NOT EXISTS idx_episodes_pub_date ON episodes(pub_date DESC);
@@ -167,13 +173,15 @@ CREATE INDEX IF NOT EXISTS idx_episodes_pub_date ON episodes(pub_date DESC);
 
 The Go application backend should expose a lean service structure (`App` struct) providing thread-safe operations for:
 
-1. **Feed Management:** `ImportOPML(path)`, `ExportOPML(path)`, `SearchITunes(query)`, `Subscribe(url)`, `Unsubscribe(podcastID)`, `RefreshFeeds(podcastID)`, `SetPodcastUserAgent(podcastID, customUA)`.
+1. **Feed Management:** `ImportOPML(path)`, `ExportOPML(path)`, `SearchITunes(query)`, `FeedDetails(feedURL)`, `Subscribe(url)`, `Unsubscribe(podcastID)`, `RefreshFeeds(podcastID)`, `SetPodcastUserAgent(podcastID, customUA)`.
 
 2. **Media & Cache:** `GetAudioSource(episodeID)` (returns HTTP streaming URL if un-cached, or local asset HTTP URL if downloaded), `PurgeCache(scope, targetID)`.
 
 3. **Playback & State:** `SaveProgress(episodeID, seconds, isCompleted)`, `GetLastPlayed()`.
 
 4. **Favorites & Notes:** `ToggleFavorite(episodeID)`, `SaveNote(episodeID, noteText)`.
+
+5. **Preferences:** `GetTheme()`, `SetTheme(theme)` (explicit application preferences override operating system defaults).
 
 ---
 

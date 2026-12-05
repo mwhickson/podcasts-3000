@@ -235,6 +235,38 @@ func parseFeed(data []byte) (Podcast, []Episode, error) {
 	return p, episodes, nil
 }
 
+// FeedDetails fetches a feed without subscribing so search results can show a
+// description and the most recent episode date before the user subscribes.
+func (s *Store) FeedDetails(ctx context.Context, feedURL string) (SearchResult, error) {
+	if _, err := url.ParseRequestURI(feedURL); err != nil {
+		return SearchResult{}, fmt.Errorf("invalid feed URL: %w", err)
+	}
+	data, err := s.fetch(ctx, feedURL, "")
+	if err != nil {
+		return SearchResult{}, err
+	}
+	podcast, episodes, err := parseFeed(data)
+	if err != nil {
+		return SearchResult{}, err
+	}
+	result := SearchResult{
+		FeedURL:     feedURL,
+		Title:       podcast.Title,
+		Description: podcast.Description,
+		ArtworkURL:  podcast.ArtworkURL,
+	}
+	for _, episode := range episodes {
+		if episode.PubDate == nil {
+			continue
+		}
+		if result.ReleaseDate == nil || episode.PubDate.After(*result.ReleaseDate) {
+			published := *episode.PubDate
+			result.ReleaseDate = &published
+		}
+	}
+	return result, nil
+}
+
 func (s *Store) Subscribe(ctx context.Context, feedURL string) (Podcast, error) {
 	if _, err := url.ParseRequestURI(feedURL); err != nil {
 		return Podcast{}, fmt.Errorf("invalid feed URL: %w", err)

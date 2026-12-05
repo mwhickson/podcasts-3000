@@ -65,6 +65,15 @@ export async function GetLastPlayed() {
 export async function SearchITunes(query) {
   return (await waitForBackend()).SearchITunes(query);
 }
+export async function FeedDetails(feedURL) {
+  return (await waitForBackend()).FeedDetails(feedURL);
+}
+export async function GetTheme() {
+  return (await waitForBackend()).GetTheme();
+}
+export async function SetTheme(theme) {
+  return (await waitForBackend()).SetTheme(theme);
+}
 export async function ImportOPML(path) {
   return (await waitForBackend()).ImportOPML(path);
 }
