@@ -213,3 +213,8 @@ All AI agents working on this codebase MUST read this log prior to executing any
 - Issue: Search results could show only the podcast title because the iTunes Search API did not include `collectionDescription`, even though it supplied a release date and feed URL.
 - Root Cause: The search endpoint returns catalog metadata but omits podcast descriptions, which live in the RSS feed rather than the lookup payload.
 - Prevention Rule: Show the metadata present in search results immediately, and fetch and parse the feed on demand for descriptions and authoritative latest-episode dates instead of issuing one feed request per result.
+
+## [2026-12-05] GStreamer Plugin Scanner Critical Is External
+- Issue: Running the app from the terminal printed `** (gst-plugin-scanner:...): CRITICAL **: _dma_fmt_to_dma_drm_fmts: assertion 'fmt != GST_VIDEO_FORMAT_UNKNOWN' failed`, which looks like an application failure.
+- Root Cause: GStreamer's `gst-plugin-scanner` rebuilds the plugin registry by loading every installed plugin; the Intel Media SDK plugin (`libgstmsdk.so` from `gstreamer1.0-plugins-bad` 1.24.2) calls its own `g_return_val_if_fail` guard for a format string it does not recognize. The guard emits a GLib CRITICAL and returns, so the warning is harmless and comes from a separate process with no application code involved.
+- Prevention Rule: Do not add application-level scanner workarounds. Reproduce with `GST_REGISTRY=/tmp/gst-test.bin GST_REGISTRY_UPDATE=yes gst-inspect-1.0 --version`; excluding `libgstmsdk.so` removes the warning. It only appears when the GStreamer registry is regenerated (upgrade or cache deletion), not on normal app runs.
